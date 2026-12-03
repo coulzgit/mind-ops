@@ -18,4 +18,5 @@ POM et wrapper corrigés, commandes et prérequis de build documentés.
 ## Critères d'acceptation
 - [ ] Avec JDK 21, `mvnw.cmd validate` puis `mvnw.cmd test` réussissent à la racine ; les équivalents Unix sont documentés.
 - [ ] Le réacteur inclut les modules existants et aucun parent Maven local n'est introuvable.
+- [ ] Compatibilité des dépendances dans le pom.xml vérifiée.
 - [ ] Les échecs ou prérequis d'environnement éventuels sont explicitement rapportés.
