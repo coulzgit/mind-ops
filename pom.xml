@@ -17,7 +17,7 @@
 	<groupId>com.mindops</groupId>
 	<artifactId>mind-ops</artifactId>
 	<version>1.0.0</version>
-	<packaging>jar</packaging>
+	<packaging>pom</packaging>
 	<name>Mind Ops IA</name>
 	<description>Platform IT Ops - RAG - IA</description>
 
@@ -52,12 +52,6 @@
 			<scope>runtime</scope>
 		</dependency>
 
-		<!-- Jackson Java Time -->
-		<dependency>
-			<groupId>com.fasterxml.jackson.datatype</groupId>
-			<artifactId>jackson-datatype-jsr310</artifactId>
-		</dependency>
-
 		<!-- Tests -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -81,10 +75,6 @@
 
 	<build>
 		<plugins>
-			<plugin>
-				<groupId>org.springframework.boot</groupId>
-				<artifactId>spring-boot-maven-plugin</artifactId>
-			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-enforcer-plugin</artifactId>
