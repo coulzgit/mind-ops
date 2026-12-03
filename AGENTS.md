@@ -14,7 +14,17 @@
 - Sur une branche protégée, créer une branche dédiée à la tâche à partir de la base locale appropriée, après vérification de son état. Format : `<type>/<yyyymmdd_nom-court-tache>`, avec `feat`, `fix`, `tech`, `docs` ou `release`. Ne pas écraser, annuler ou embarquer les modifications préexistantes d'autrui.
 - Une branche traite une tâche délimitée ; ne pas mélanger de fonctionnalités sans rapport. Le rôle Planner intervient sur les plans dans `.ia/planning/` ; le rôle Implementer réalise la tâche validée et ses tests. Les instructions et la documentation associées peuvent être modifiées lorsque la demande le nécessite.
 - Avant tout commit, examiner le statut et les diffs, puis indexer uniquement les fichiers concernés. Utiliser les Conventional Commits. Ne pas utiliser `git add .` à l'aveugle.
-- Après validation, pousser la branche dédiée et ouvrir une PR ou indiquer qu'elle est prête pour revue. Respecter le modèle de PR du dépôt et y indiquer les vérifications et leurs résultats. Ne jamais merger vers `master` ou `main` : le merge relève d'une validation humaine.
+- Respecter le modèle de PR du dépôt et y indiquer les vérifications et leurs résultats. Ne jamais merger vers `master` ou `main` : le merge relève d'une validation humaine.
+
+## Signature des commits
+
+- Utiliser systématiquement le flag `--author="MindOps Agent <agent@mindops.local>"` lors de chaque `git commit`, tout en conservant le trailer `Co-authored-by` si applicable.
+
+## Création obligatoire de la Pull Request
+
+- Après `git push -u origin <branche>`, exécuter obligatoirement :
+  `gh pr create --base master --head <branche> --title "<type>: <titre>" --body-file .github/pull_request_template.md`
+- Ne jamais terminer la réponse sans afficher l'URL de la Pull Request créée par `gh pr create`.
 
 ## Exécution d'une tâche du plan
 
