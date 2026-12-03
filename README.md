@@ -10,8 +10,31 @@ Plateform IT - Monitoring Logs App.
 
 ## Prérequis
 
-* JDK 21
-* Maven 3.9+ ou Maven Wrapper
-* Docker Compose pour l'exécution locale
+* JDK 21 ; `JAVA_HOME` doit pointer vers ce JDK (et non vers un JRE ou un autre JDK).
+* Accès à Maven Central au premier lancement pour télécharger Maven 3.9.0 et les dépendances ; le Maven Wrapper est fourni.
+* Docker Compose sera nécessaire pour l'environnement local lorsqu'il sera configuré.
 
----
+Sous PowerShell, si `JAVA_HOME` pointe vers un autre JDK, le définir pour la
+session courante avant d'utiliser le wrapper :
+
+```powershell
+$env:JAVA_HOME = "C:\chemin\vers\jdk-21"
+$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+```
+
+## Vérifier le build
+
+Depuis la racine du dépôt :
+
+| Vérification | Windows | Unix |
+|---|---|---|
+| Version de Java et Maven | `.\mvnw.cmd --version` | `./mvnw --version` |
+| Validation du réacteur | `.\mvnw.cmd validate` | `./mvnw validate` |
+| Tests des modules | `.\mvnw.cmd test` | `./mvnw test` |
+| Construction des artefacts | `.\mvnw.cmd package` | `./mvnw package` |
+
+Le réacteur construit `log-service` comme bibliothèque, puis `core-service`
+comme application Spring Boot. Pour cibler le cœur et ses dépendances, utiliser
+`.\mvnw.cmd -pl core-service -am test` sous Windows ou
+`./mvnw -pl core-service -am test` sous Unix. Les profils et le déploiement
+restent à mettre en place dans les tâches ultérieures.
