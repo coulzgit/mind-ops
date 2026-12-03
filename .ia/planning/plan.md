@@ -134,11 +134,8 @@ Les adaptateurs Jira et MCP Server restent en infrastructure:
 
 ### Phase 4 - AnalyzerEmail
 
-- Prevoir une extension independante sans implementer son traitement metier dans LogService.
-- Definir un port `IncomingEmailSource` et un cas d'utilisation `AnalyzeEmailUseCase`.
-- Normaliser les emails vers un format applicatif commun avec les logs.
-- Faire passer les resultats vers le meme workflow d'analyse et de backlog.
-- Permettre d'activer ou de desactiver l'adaptateur email par configuration.
+- Prevoir et documenter une extension independante, ses contrats envisages et ses limites.
+- Hors du perimetre actuel : implementer la collecte, l'analyse, la normalisation, l'activation ou l'integration des emails. Une demande validee ulterieure sera necessaire.
 
 ### Phase 5 - Interface Vue 3
 
@@ -194,10 +191,12 @@ Les artefacts generes ne doivent pas etre commites avec les sources sauf excepti
 4. Ajouter les adaptateurs REST, PostgreSQL, collecte et publisher Jira.
 5. Implementer le socle RAG avec retrieval et garde-fous.
 6. Ajouter le MCP Server avec allowlist, audit et outils a privileges minimaux.
-7. Integrer AnalyzerEmail en tant qu'extension par ports.
+7. Prevoir le point d'extension AnalyzerEmail sans implementer le traitement des emails.
 8. Developper l'interface Vue 3.
 9. Dockeriser et preparer Render.
 10. Executer les tests, evaluations RAG, revue architecture et runbooks.
+
+Les fiches atomiques, leurs prerequis et leurs criteres de validation sont dans [l'index des taches](issues/README.md). Les tests propres a chaque tache sont realises avec celle-ci ; l'etape 10 est une validation d'ensemble, pas un report des tests.
 
 ## 7. Criteres d'acceptation
 
@@ -207,7 +206,7 @@ Les artefacts generes ne doivent pas etre commites avec les sources sauf excepti
 - Les incidents peuvent etre publies dans Jira via un adaptateur configurable et reversible.
 - Les outils MCP sont restreints, authentifiés, audites et ne donnent aucun acces destructif direct.
 - Le RAG retourne des reponses citablees et refuse les informations hors contexte.
-- AnalyzerEmail peut etre active sans modifier le domaine central.
+- Le point d'extension AnalyzerEmail est documente sans imposer de modification au domaine central ; son implementation et son activation sont hors perimetre.
 - Vue 3 affiche les analyses et les sources RAG.
 - Docker Compose demarre l'ensemble requis localement.
 - Render dispose des variables, migrations, health checks et instructions de deploiement.
