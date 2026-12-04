@@ -1,4 +1,4 @@
-package com.logops.logservice.domain;
+package com.logops.logservice.domain.enums;
 
 public enum LogLevel {
     TRACE,
