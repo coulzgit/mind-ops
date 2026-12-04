@@ -1,0 +1,29 @@
+# Frontières Clean Architecture
+
+Les modules existants utilisent `com.logops.coreservice` et
+`com.logops.logservice` comme racines de packages. Pour chacun, organiser les
+futures classes dans les packages suivants :
+
+- `domain` : règles et modèles métier, indépendants des frameworks.
+- `application` : cas d'utilisation et ports, dépendant du domaine.
+- `infrastructure` : adaptateurs techniques, fournisseurs et configuration.
+- `presentation` : points d'entrée et modèles de transport.
+
+Les dépendances pointent vers l'intérieur : le domaine ne dépend que de Java
+et de son propre domaine ; l'application ne dépend que de Java, de son domaine
+et de sa propre couche applicative. Aucun type Spring, JPA, SDK ou adaptateur ne
+doit traverser ces frontières. Les classes de démarrage et de configuration
+existantes restent en périphérie ; aucun métier ni port hypothétique n'est
+créé ici.
+
+`ArchitectureTest`, dans `core-service`, importe les classes de production des
+deux racines et contrôle ces règles avec ArchUnit. Les packages internes étant
+encore vides, les règles acceptent leur absence ; des fixtures de test prouvent
+que les dépendances interdites échouent et que les dépendances autorisées
+passent. Les fixtures ne sont pas incluses dans l'analyse de production.
+
+Depuis la racine, exécuter `.\mvnw.cmd test` sous Windows ou `./mvnw test`
+sous Unix. Le test d'architecture est dans `core-service` : pour un lancement
+ciblé, inclure ce module et ses dépendances avec
+`.\mvnw.cmd -pl core-service -am test` ou `./mvnw -pl core-service -am test`.
+Un lancement limité à `log-service` n'exécute pas ce contrôle transversal.
