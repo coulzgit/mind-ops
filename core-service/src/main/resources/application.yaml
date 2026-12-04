@@ -1,3 +1,8 @@
 spring:
   application:
     name: core-service
+
+mindops:
+  log:
+    collector:
+      enabled: true

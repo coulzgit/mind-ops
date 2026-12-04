@@ -3,6 +3,9 @@ spring:
     name: log-service
 
 mindops:
+  log:
+    collector:
+      enabled: true
   log-analysis:
     priority:
       - SECURITY
