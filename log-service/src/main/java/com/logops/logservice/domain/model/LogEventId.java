@@ -1,4 +1,4 @@
-package com.logops.logservice.domain;
+package com.logops.logservice.domain.model;
 
 import java.util.UUID;
 

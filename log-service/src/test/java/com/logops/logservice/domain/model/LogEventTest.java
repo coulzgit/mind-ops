@@ -1,5 +1,6 @@
-package com.logops.logservice.domain;
+package com.logops.logservice.domain.model;
 
+import com.logops.logservice.domain.enums.LogLevel;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

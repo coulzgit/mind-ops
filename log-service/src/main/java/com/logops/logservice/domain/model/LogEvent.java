@@ -1,5 +1,6 @@
-package com.logops.logservice.domain;
+package com.logops.logservice.domain.model;
 
+import com.logops.logservice.domain.enums.LogLevel;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.LinkedHashMap;
