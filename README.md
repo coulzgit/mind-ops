@@ -32,9 +32,13 @@ Depuis la racine du dépôt :
 | Validation du réacteur | `.\mvnw.cmd validate` | `./mvnw validate` |
 | Tests des modules | `.\mvnw.cmd test` | `./mvnw test` |
 | Construction des artefacts | `.\mvnw.cmd package` | `./mvnw package` |
+| Vérification CI complète | `.\mvnw.cmd clean verify --batch-mode --no-transfer-progress` | `./mvnw clean verify --batch-mode --no-transfer-progress` |
 
 Le réacteur construit `log-service` comme bibliothèque, puis `core-service`
 comme application Spring Boot. Pour cibler le cœur et ses dépendances, utiliser
 `.\mvnw.cmd -pl core-service -am test` sous Windows ou
 `./mvnw -pl core-service -am test` sous Unix. Les profils et le déploiement
 restent à mettre en place dans les tâches ultérieures.
+
+GitHub Actions exécute la vérification CI avec Java 21 sur les PR vers
+`master` et les pushs sur `master`.
