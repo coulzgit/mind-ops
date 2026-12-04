@@ -49,6 +49,8 @@ Le point d'extension indépendant prévu pour AnalyzerEmail est décrit dans
 [docs/architecture/analyzer-email.md](docs/architecture/analyzer-email.md).
 Le modèle métier des événements normalisés est décrit dans
 [docs/architecture/log-event.md](docs/architecture/log-event.md).
+La préparation indépendante d'une proposition de ticket est décrite dans
+[docs/architecture/ticket-proposal.md](docs/architecture/ticket-proposal.md).
 Les règles déterministes d'analyse sont décrites dans
 [docs/architecture/log-analysis.md](docs/architecture/log-analysis.md).
 
