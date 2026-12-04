@@ -1,3 +1,39 @@
 spring:
   application:
     name: log-service
+
+mindops:
+  log-analysis:
+    rules:
+      SECURITY:
+        - unauthorized
+        - forbidden
+        - authentication
+        - access denied
+      TIMEOUT:
+        - timeout
+        - timed out
+        - deadline exceeded
+      CONNECTION:
+        - connection refused
+        - connection reset
+        - network
+        - connectexception
+      RESOURCE:
+        - outofmemory
+        - out of memory
+        - disk
+        - no space
+        - resource
+      DATABASE:
+        - sql
+        - jdbc
+        - database
+        - postgres
+        - h2
+        - locked
+      APPLICATION:
+        - exception
+        - error
+        - failed
+        - failure
