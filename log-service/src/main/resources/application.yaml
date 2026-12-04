@@ -1,6 +1,8 @@
 spring:
   application:
     name: log-service
+  flyway:
+    enabled: false
 
 mindops:
   log:

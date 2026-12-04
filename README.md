@@ -51,6 +51,8 @@ Le modèle métier des événements normalisés est décrit dans
 [docs/architecture/log-event.md](docs/architecture/log-event.md).
 Le collecteur HTTP JSON de première source est décrit dans
 [docs/architecture/log-collector.md](docs/architecture/log-collector.md).
+La persistance PostgreSQL, les ports et les migrations sont décrits dans
+[docs/architecture/persistence.md](docs/architecture/persistence.md).
 La préparation indépendante d'une proposition de ticket est décrite dans
 [docs/architecture/ticket-proposal.md](docs/architecture/ticket-proposal.md).
 Les règles déterministes d'analyse sont décrites dans
