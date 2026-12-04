@@ -43,6 +43,9 @@ en place dans une tâche ultérieure.
 GitHub Actions exécute la vérification CI avec Java 21 sur les PR vers
 `master` et les pushs sur `master`.
 
+Les frontières des couches et les tests ArchUnit sont décrits dans
+[docs/architecture/frontieres.md](docs/architecture/frontieres.md).
+
 ## Profils
 
 Activer un profil Spring avec `SPRING_PROFILES_ACTIVE=dev`, `test` ou `prod`.
