@@ -31,3 +31,6 @@ Un lancement limité à `log-service` n'exécute pas ce contrôle transversal.
 La réserve architectural pour une future analyse d'email est décrite dans
 [analyzer-email.md](analyzer-email.md). Cette extension n'ajoute ni port Java,
 ni adaptateur ni traitement actif tant qu'une tâche validée ne le demande.
+
+Le modèle métier normalisé des événements est décrit dans
+[log-event.md](log-event.md).

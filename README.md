@@ -47,6 +47,8 @@ Les frontières des couches et les tests ArchUnit sont décrits dans
 [docs/architecture/frontieres.md](docs/architecture/frontieres.md).
 Le point d'extension indépendant prévu pour AnalyzerEmail est décrit dans
 [docs/architecture/analyzer-email.md](docs/architecture/analyzer-email.md).
+Le modèle métier des événements normalisés est décrit dans
+[docs/architecture/log-event.md](docs/architecture/log-event.md).
 
 ## Profils
 
