@@ -27,3 +27,7 @@ sous Unix. Le test d'architecture est dans `core-service` : pour un lancement
 ciblé, inclure ce module et ses dépendances avec
 `.\mvnw.cmd -pl core-service -am test` ou `./mvnw -pl core-service -am test`.
 Un lancement limité à `log-service` n'exécute pas ce contrôle transversal.
+
+La réserve architectural pour une future analyse d'email est décrite dans
+[analyzer-email.md](analyzer-email.md). Cette extension n'ajoute ni port Java,
+ni adaptateur ni traitement actif tant qu'une tâche validée ne le demande.
