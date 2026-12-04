@@ -103,6 +103,23 @@ class DeterministicLogClassifierTest {
     }
 
     @Test
+    void honorsConfiguredFamilyPriority() {
+        Map<IncidentFamily, List<String>> rules = new EnumMap<>(IncidentFamily.class);
+        rules.put(IncidentFamily.SECURITY, List.of("access denied"));
+        rules.put(IncidentFamily.DATABASE, List.of("sql"));
+        LogClassificationProperties properties = new LogClassificationProperties();
+        properties.setRules(rules);
+        properties.setPriority(List.of(
+                IncidentFamily.DATABASE,
+                IncidentFamily.SECURITY));
+
+        LogAnalysis analysis = new DeterministicLogClassifier(properties)
+                .classify(event(LogLevel.ERROR, "SQL access denied", null));
+
+        assertEquals(IncidentFamily.DATABASE, analysis.family());
+    }
+
+    @Test
     void loadsAdditionalKeywordFromExternalSpringProperties() {
         ApplicationContextRunner contextRunner = new ApplicationContextRunner()
                 .withUserConfiguration(DeterministicLogClassificationConfiguration.class)
@@ -115,6 +132,20 @@ class DeterministicLogClassifierTest {
             LogAnalysis analysis = configured.classify(
                     event(LogLevel.ERROR, "Custom Security Term detected", null));
             assertEquals(IncidentFamily.SECURITY, analysis.family());
+        });
+    }
+
+    @Test
+    void loadsConfiguredSeverityFromExternalSpringProperties() {
+        ApplicationContextRunner contextRunner = new ApplicationContextRunner()
+                .withUserConfiguration(DeterministicLogClassificationConfiguration.class)
+                .withPropertyValues(
+                        "mindops.log-analysis.severities.ERROR=MEDIUM");
+
+        contextRunner.run(context -> {
+            LogAnalysis analysis = context.getBean(DeterministicLogClassifier.class)
+                    .classify(event(LogLevel.ERROR, "Application started", null));
+            assertEquals(IncidentSeverity.MEDIUM, analysis.severity());
         });
     }
 
