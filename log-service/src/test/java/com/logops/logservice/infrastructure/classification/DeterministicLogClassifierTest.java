@@ -9,16 +9,20 @@ import com.logops.logservice.domain.model.LogEvent;
 import com.logops.logservice.domain.model.LogEventId;
 import com.logops.logservice.domain.model.LogSource;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
+import java.util.EnumMap;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class DeterministicLogClassifierTest {
 
-    private final DeterministicLogClassifier classifier = new DeterministicLogClassifier();
+    private final DeterministicLogClassifier classifier =
+            new DeterministicLogClassifier(defaultProperties());
 
     @Test
     void classifiesSecurityFamily() {
@@ -72,6 +76,48 @@ class DeterministicLogClassifierTest {
         assertSeverity(LogLevel.TRACE, IncidentSeverity.LOW);
     }
 
+    @Test
+    void acceptsAdditionalConfiguredKeyword() {
+        Map<IncidentFamily, List<String>> rules = new EnumMap<>(IncidentFamily.class);
+        rules.put(IncidentFamily.APPLICATION, List.of("payment gateway unavailable"));
+        LogClassificationProperties properties = new LogClassificationProperties();
+        properties.setRules(rules);
+
+        LogAnalysis analysis = new DeterministicLogClassifier(properties)
+                .classify(event(LogLevel.ERROR, "Payment Gateway Unavailable", null));
+
+        assertEquals(IncidentFamily.APPLICATION, analysis.family());
+    }
+
+    @Test
+    void ignoresBlankConfiguredTerms() {
+        Map<IncidentFamily, List<String>> rules = new EnumMap<>(IncidentFamily.class);
+        rules.put(IncidentFamily.APPLICATION, List.of(" ", "failed"));
+        LogClassificationProperties properties = new LogClassificationProperties();
+        properties.setRules(rules);
+
+        LogAnalysis analysis = new DeterministicLogClassifier(properties)
+                .classify(event(LogLevel.ERROR, "Payment failed", null));
+
+        assertEquals(IncidentFamily.APPLICATION, analysis.family());
+    }
+
+    @Test
+    void loadsAdditionalKeywordFromExternalSpringProperties() {
+        ApplicationContextRunner contextRunner = new ApplicationContextRunner()
+                .withUserConfiguration(DeterministicLogClassificationConfiguration.class)
+                .withPropertyValues(
+                        "mindops.log-analysis.rules.SECURITY[0]=custom security term");
+
+        contextRunner.run(context -> {
+            DeterministicLogClassifier configured =
+                    context.getBean(DeterministicLogClassifier.class);
+            LogAnalysis analysis = configured.classify(
+                    event(LogLevel.ERROR, "Custom Security Term detected", null));
+            assertEquals(IncidentFamily.SECURITY, analysis.family());
+        });
+    }
+
     private void assertFamily(
             LogLevel level,
             String message,
@@ -103,5 +149,24 @@ class DeterministicLogClassifierTest {
                 message,
                 Optional.ofNullable(stackTrace),
                 Map.of());
+    }
+
+    private static LogClassificationProperties defaultProperties() {
+        Map<IncidentFamily, List<String>> rules = new EnumMap<>(IncidentFamily.class);
+        rules.put(IncidentFamily.SECURITY,
+                List.of("unauthorized", "forbidden", "authentication", "access denied"));
+        rules.put(IncidentFamily.TIMEOUT,
+                List.of("timeout", "timed out", "deadline exceeded"));
+        rules.put(IncidentFamily.CONNECTION,
+                List.of("connection refused", "connection reset", "network", "connectexception"));
+        rules.put(IncidentFamily.RESOURCE,
+                List.of("outofmemory", "out of memory", "disk", "no space", "resource"));
+        rules.put(IncidentFamily.DATABASE,
+                List.of("sql", "jdbc", "database", "postgres", "h2", "locked"));
+        rules.put(IncidentFamily.APPLICATION,
+                List.of("exception", "error", "failed", "failure"));
+        LogClassificationProperties properties = new LogClassificationProperties();
+        properties.setRules(rules);
+        return properties;
     }
 }
