@@ -2,48 +2,47 @@ package com.logops.logservice.infrastructure.classification;
 
 import com.logops.logservice.application.port.out.LogClassifier;
 import com.logops.logservice.domain.enums.IncidentFamily;
-import com.logops.logservice.domain.enums.IncidentSeverity;
-import com.logops.logservice.domain.enums.LogLevel;
 import com.logops.logservice.domain.model.LogAnalysis;
 import com.logops.logservice.domain.model.LogEvent;
 
-import java.util.Collections;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
 public class DeterministicLogClassifier implements LogClassifier {
     private final Map<IncidentFamily, List<String>> rules;
+    private final List<IncidentFamily> priority;
+    private final LogKeywordNormalizer normalizer;
+    private final LogSeverityMapper severityMapper;
 
-    public DeterministicLogClassifier(LogClassificationProperties properties) {
+    public DeterministicLogClassifier(
+            LogClassificationProperties properties,
+            LogKeywordNormalizer normalizer,
+            LogSeverityMapper severityMapper) {
         if (properties == null || properties.getRules() == null) {
             throw new IllegalArgumentException("classification properties are required");
         }
-        this.rules = normalizedRules(properties.getRules());
+        if (normalizer == null) {
+            throw new IllegalArgumentException("normalizer is required");
+        }
+        if (severityMapper == null) {
+            throw new IllegalArgumentException("severityMapper is required");
+        }
+        this.normalizer = normalizer;
+        this.severityMapper = severityMapper;
+        this.rules = normalizer.normalize(properties.getRules());
+        this.priority = properties.getPriority().stream()
+                .filter(Objects::nonNull)
+                .filter(family -> family != IncidentFamily.UNKNOWN)
+                .distinct()
+                .toList();
     }
 
-    private Map<IncidentFamily, List<String>> normalizedRules(
-            Map<IncidentFamily, List<String>> configuredRules) {
-        EnumMap<IncidentFamily, List<String>> normalized =
-                new EnumMap<>(IncidentFamily.class);
-        for (Map.Entry<IncidentFamily, List<String>> entry : configuredRules.entrySet()) {
-            if (entry.getKey() == null || entry.getKey() == IncidentFamily.UNKNOWN) {
-                continue;
-            }
-            if (entry.getValue() == null) {
-                continue;
-            }
-            List<String> terms = entry.getValue().stream()
-                    .filter(Objects::nonNull)
-                    .map(term -> term.trim().toLowerCase(Locale.ROOT))
-                    .filter(term -> !term.isBlank())
-                    .distinct()
-                    .toList();
-            normalized.put(entry.getKey(), terms);
-        }
-        return Collections.unmodifiableMap(normalized);
+    public DeterministicLogClassifier(LogClassificationProperties properties) {
+        this(
+                properties,
+                new LogKeywordNormalizer(),
+                new LogSeverityMapper(properties == null ? null : properties.getSeverities()));
     }
 
     @Override
@@ -55,21 +54,20 @@ public class DeterministicLogClassifier implements LogClassifier {
                 event.id(),
                 event.level(),
                 classifyFamily(event),
-                classifySeverity(event.level()));
+                severityMapper.severityFor(event.level()));
     }
 
     private IncidentFamily classifyFamily(LogEvent event) {
-        String text = (event.message() + " " + event.stackTrace().orElse(""))
-                .toLowerCase(Locale.ROOT);
+        String text = normalizer.normalizeText(event.message(), event.stackTrace());
 
-        for (IncidentFamily family : List.of(
-                IncidentFamily.SECURITY,
-                IncidentFamily.TIMEOUT,
-                IncidentFamily.CONNECTION,
-                IncidentFamily.RESOURCE,
-                IncidentFamily.DATABASE,
-                IncidentFamily.APPLICATION)) {
+        for (IncidentFamily family : priority) {
             if (contains(text, rules.getOrDefault(family, List.of()))) {
+                return family;
+            }
+        }
+        for (IncidentFamily family : rules.keySet()) {
+            if (!priority.contains(family)
+                    && contains(text, rules.getOrDefault(family, List.of()))) {
                 return family;
             }
         }
@@ -83,14 +81,5 @@ public class DeterministicLogClassifier implements LogClassifier {
             }
         }
         return false;
-    }
-
-    private IncidentSeverity classifySeverity(LogLevel level) {
-        return switch (level) {
-            case FATAL -> IncidentSeverity.CRITICAL;
-            case ERROR -> IncidentSeverity.HIGH;
-            case WARN -> IncidentSeverity.MEDIUM;
-            case INFO, DEBUG, TRACE -> IncidentSeverity.LOW;
-        };
     }
 }

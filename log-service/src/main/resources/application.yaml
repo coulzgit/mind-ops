@@ -4,6 +4,20 @@ spring:
 
 mindops:
   log-analysis:
+    priority:
+      - SECURITY
+      - TIMEOUT
+      - CONNECTION
+      - RESOURCE
+      - DATABASE
+      - APPLICATION
+    severities:
+      FATAL: CRITICAL
+      ERROR: HIGH
+      WARN: MEDIUM
+      INFO: LOW
+      DEBUG: LOW
+      TRACE: LOW
     rules:
       SECURITY:
         - unauthorized

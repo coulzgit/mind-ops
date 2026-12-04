@@ -37,6 +37,10 @@ MINDOPS_LOG_ANALYSIS_RULES_SECURITY=unauthorized,forbidden,authentication,access
 MINDOPS_LOG_ANALYSIS_RULES_DATABASE=sql,jdbc,database,postgres,h2
 ```
 
+La priorité est configurable sous `mindops.log-analysis.priority`. Les familles
+sont évaluées dans cet ordre avant les familles restantes. La criticité est
+configurable sous `mindops.log-analysis.severities` par niveau `LogLevel`.
+
 Le processus doit être redémarré pour charger la nouvelle configuration externe.
 La modification ne nécessite ni rebuild Maven ni nouvelle livraison de l'image
 applicative : les mots-clés peuvent être injectés via le runtime/configuration
