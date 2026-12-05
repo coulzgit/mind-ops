@@ -1,0 +1,26 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: mindops
+      POSTGRES_USER: mindops_admin
+      POSTGRES_PASSWORD: ${MINDOPS_POSTGRES_ADMIN_PASSWORD:-mindops-admin-local}
+      MINDOPS_DB_USERNAME: ${MINDOPS_DB_USERNAME:-mindops_app}
+      MINDOPS_DB_PASSWORD: ${MINDOPS_DB_PASSWORD:-mindops-app-local}
+      MINDOPS_FLYWAY_USERNAME: ${MINDOPS_FLYWAY_USERNAME:-mindops_migrator}
+      MINDOPS_FLYWAY_PASSWORD: ${MINDOPS_FLYWAY_PASSWORD:-mindops-migrator-local}
+    ports:
+      - "127.0.0.1:${MINDOPS_DB_PORT:-5434}:5432"
+    volumes:
+      - mindops-postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mindops-postgres-data:

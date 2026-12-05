@@ -22,11 +22,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.Optional;
 
@@ -49,6 +51,10 @@ class PostgresPersistenceIntegrationTest {
                 () -> System.getenv("MINDOPS_TEST_POSTGRES_USERNAME"));
         registry.add("spring.datasource.password",
                 () -> System.getenv("MINDOPS_TEST_POSTGRES_PASSWORD"));
+        registry.add("spring.flyway.user",
+                () -> System.getenv("MINDOPS_TEST_POSTGRES_FLYWAY_USERNAME"));
+        registry.add("spring.flyway.password",
+                () -> System.getenv("MINDOPS_TEST_POSTGRES_FLYWAY_PASSWORD"));
         registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
         registry.add("spring.flyway.enabled", () -> "true");
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
@@ -97,19 +103,20 @@ class PostgresPersistenceIntegrationTest {
         assertEquals(event, logEventRepository.findById(event.id()).orElseThrow());
         assertEquals(analysis,
                 logAnalysisRepository.findByEventId(event.id()).orElseThrow());
-        assertEquals(proposal,
-                proposalRepository.findById(proposal.id()).orElseThrow());
-        assertEquals(proposal,
+        IncidentTicketProposal persistedProposal =
+                proposalRepository.findById(proposal.id()).orElseThrow();
+        assertEquals(normalizedProposal(proposal), persistedProposal);
+        assertEquals(persistedProposal,
                 proposalRepository.findByEventId(event.id()).orElseThrow());
     }
 
     @Test
     void rejectsInvalidWriteWithoutDatabaseRecord() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(InvalidDataAccessApiUsageException.class,
                 () -> logEventRepository.save(null));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(InvalidDataAccessApiUsageException.class,
                 () -> logAnalysisRepository.save(null));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(InvalidDataAccessApiUsageException.class,
                 () -> proposalRepository.save(null));
     }
 
@@ -125,6 +132,19 @@ class PostgresPersistenceIntegrationTest {
                 "Payment failed",
                 Optional.of("IllegalStateException"),
                 Map.of("host", "test-host"));
+    }
+
+    private IncidentTicketProposal normalizedProposal(IncidentTicketProposal proposal) {
+        return new IncidentTicketProposal(
+                proposal.id(),
+                proposal.eventId(),
+                proposal.summary(),
+                proposal.evidence(),
+                proposal.severity(),
+                proposal.recommendation(),
+                proposal.family(),
+                proposal.status(),
+                proposal.createdAt().plusNanos(500).truncatedTo(ChronoUnit.MICROS));
     }
 
     @SpringBootApplication(scanBasePackages = "com.logops.logservice")
