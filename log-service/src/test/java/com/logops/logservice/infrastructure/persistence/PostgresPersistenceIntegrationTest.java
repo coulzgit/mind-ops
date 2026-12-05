@@ -1,0 +1,157 @@
+package com.logops.logservice.infrastructure.persistence;
+
+import com.logops.logservice.application.port.out.BacklogTicketPublisher;
+import com.logops.logservice.application.port.out.IncidentTicketProposalRepository;
+import com.logops.logservice.application.port.out.LogAnalysisRepository;
+import com.logops.logservice.application.port.out.LogEventRepository;
+import com.logops.logservice.application.usecase.AnalyzeLogUseCase;
+import com.logops.logservice.application.usecase.IngestLogEventUseCase;
+import com.logops.logservice.application.usecase.PrepareIncidentTicketUseCase;
+import com.logops.logservice.domain.enums.LogLevel;
+import com.logops.logservice.domain.enums.TicketPreparationStatus;
+import com.logops.logservice.domain.model.IncidentTicketProposal;
+import com.logops.logservice.domain.model.LogAnalysis;
+import com.logops.logservice.domain.model.LogEnvironment;
+import com.logops.logservice.domain.model.LogEvent;
+import com.logops.logservice.domain.model.LogEventId;
+import com.logops.logservice.domain.model.LogSource;
+import com.logops.logservice.domain.model.TicketPublication;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+@EnabledIfEnvironmentVariable(
+        named = "MINDOPS_TEST_POSTGRES_URL",
+        matches = ".+")
+@SpringBootTest(
+        classes = PostgresPersistenceIntegrationTest.TestApplication.class,
+        webEnvironment = SpringBootTest.WebEnvironment.NONE)
+class PostgresPersistenceIntegrationTest {
+
+    @DynamicPropertySource
+    static void databaseProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url",
+                () -> System.getenv("MINDOPS_TEST_POSTGRES_URL"));
+        registry.add("spring.datasource.username",
+                () -> System.getenv("MINDOPS_TEST_POSTGRES_USERNAME"));
+        registry.add("spring.datasource.password",
+                () -> System.getenv("MINDOPS_TEST_POSTGRES_PASSWORD"));
+        registry.add("spring.flyway.user",
+                () -> System.getenv("MINDOPS_TEST_POSTGRES_FLYWAY_USERNAME"));
+        registry.add("spring.flyway.password",
+                () -> System.getenv("MINDOPS_TEST_POSTGRES_FLYWAY_PASSWORD"));
+        registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
+        registry.add("spring.flyway.enabled", () -> "true");
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
+    }
+
+    @Autowired
+    private LogEventRepository logEventRepository;
+
+    @Autowired
+    private LogAnalysisRepository logAnalysisRepository;
+
+    @Autowired
+    private IncidentTicketProposalRepository proposalRepository;
+
+    @Autowired
+    private IngestLogEventUseCase ingestLogEvent;
+
+    @Autowired
+    private AnalyzeLogUseCase analyzeLog;
+
+    @Test
+    void migrationsRestoreEventAnalysisAndProposalLinks() {
+        LogEvent event = event();
+        LogEvent savedEvent = ingestLogEvent.ingest(event);
+        assertEquals(event, savedEvent);
+
+        LogAnalysis analysis = analyzeLog.analyze(event);
+
+        BacklogTicketPublisher publisher = new BacklogTicketPublisher() {
+            @Override
+            public Optional<TicketPublication> findPublished(LogEventId eventId) {
+                return Optional.empty();
+            }
+
+            @Override
+            public TicketPublication publish(IncidentTicketProposal proposal) {
+                return new TicketPublication("TEST-123");
+            }
+        };
+        PrepareIncidentTicketUseCase.TicketPreparationResult ticketResult =
+                new PrepareIncidentTicketUseCase(publisher, proposalRepository)
+                        .prepare(event, analysis);
+        assertEquals(TicketPreparationStatus.PUBLISHED, ticketResult.status());
+        IncidentTicketProposal proposal = ticketResult.proposal();
+
+        assertEquals(event, logEventRepository.findById(event.id()).orElseThrow());
+        assertEquals(analysis,
+                logAnalysisRepository.findByEventId(event.id()).orElseThrow());
+        IncidentTicketProposal persistedProposal =
+                proposalRepository.findById(proposal.id()).orElseThrow();
+        assertEquals(normalizedProposal(proposal), persistedProposal);
+        assertEquals(persistedProposal,
+                proposalRepository.findByEventId(event.id()).orElseThrow());
+    }
+
+    @Test
+    void rejectsInvalidWriteWithoutDatabaseRecord() {
+        assertThrows(InvalidDataAccessApiUsageException.class,
+                () -> logEventRepository.save(null));
+        assertThrows(InvalidDataAccessApiUsageException.class,
+                () -> logAnalysisRepository.save(null));
+        assertThrows(InvalidDataAccessApiUsageException.class,
+                () -> proposalRepository.save(null));
+    }
+
+    private LogEvent event() {
+        return new LogEvent(
+                LogEventId.newId(),
+                new LogSource("postgres-test"),
+                new LogEnvironment("test"),
+                Instant.parse("2026-12-04T12:00:00Z"),
+                LogLevel.ERROR,
+                "api",
+                Optional.of("trace-123"),
+                "Payment failed",
+                Optional.of("IllegalStateException"),
+                Map.of("host", "test-host"));
+    }
+
+    private IncidentTicketProposal normalizedProposal(IncidentTicketProposal proposal) {
+        return new IncidentTicketProposal(
+                proposal.id(),
+                proposal.eventId(),
+                proposal.summary(),
+                proposal.evidence(),
+                proposal.severity(),
+                proposal.recommendation(),
+                proposal.family(),
+                proposal.status(),
+                proposal.createdAt().plusNanos(500).truncatedTo(ChronoUnit.MICROS));
+    }
+
+    @SpringBootApplication(scanBasePackages = "com.logops.logservice")
+    @EntityScan(basePackages =
+            "com.logops.logservice.infrastructure.persistence.entity")
+    @EnableJpaRepositories(basePackages =
+            "com.logops.logservice.infrastructure.persistence.repository")
+    static class TestApplication {
+    }
+}

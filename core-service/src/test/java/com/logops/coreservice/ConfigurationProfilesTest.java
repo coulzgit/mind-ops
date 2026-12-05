@@ -35,9 +35,16 @@ class ConfigurationProfilesTest {
         try (ConfigurableApplicationContext context = runWithProfile("prod", Map.of(
                 "MINDOPS_DB_URL", "jdbc:h2:mem:mindops-prod-test",
                 "MINDOPS_DB_USERNAME", "sa",
-                "MINDOPS_DB_PASSWORD", "test-only"))) {
+                "MINDOPS_DB_PASSWORD", "test-only",
+                "MINDOPS_FLYWAY_USERNAME", "flyway",
+                "MINDOPS_FLYWAY_PASSWORD", "migration-only",
+                "spring.flyway.enabled", "false"))) {
             assertEquals("jdbc:h2:mem:mindops-prod-test", context.getEnvironment().getProperty("spring.datasource.url"));
             assertEquals("none", context.getEnvironment().getProperty("spring.jpa.hibernate.ddl-auto"));
+            assertEquals("jdbc:h2:mem:mindops-prod-test",
+                    context.getEnvironment().getProperty("spring.flyway.url"));
+            assertEquals("flyway", context.getEnvironment().getProperty("spring.flyway.user"));
+            assertEquals("migration-only", context.getEnvironment().getProperty("spring.flyway.password"));
         }
     }
 
@@ -46,7 +53,9 @@ class ConfigurationProfilesTest {
         Map<String, Object> defaults = Map.of(
                 "MINDOPS_DB_URL", "jdbc:h2:mem:mindops-prod-test",
                 "MINDOPS_DB_USERNAME", "sa",
-                "MINDOPS_DB_PASSWORD", "test-only");
+                "MINDOPS_DB_PASSWORD", "test-only",
+                "MINDOPS_FLYWAY_USERNAME", "flyway",
+                "MINDOPS_FLYWAY_PASSWORD", "migration-only");
         for (String missing : defaults.keySet()) {
             Map<String, Object> values = new HashMap<>(defaults);
             values.remove(missing);
@@ -65,6 +74,20 @@ class ConfigurationProfilesTest {
                     () -> runWithProfile("prod," + other, Map.of()));
             assertTrue(failure.getMessage().contains("cannot be combined"));
         }
+    }
+
+    @Test
+    void prodProfileRejectsSharedApplicationAndFlywayUsers() {
+        IllegalStateException failure = assertThrows(
+                IllegalStateException.class,
+                () -> runWithProfile("prod", Map.of(
+                        "MINDOPS_DB_URL", "jdbc:h2:mem:mindops-prod-test",
+                        "MINDOPS_DB_USERNAME", "shared",
+                        "MINDOPS_DB_PASSWORD", "test-only",
+                        "MINDOPS_FLYWAY_USERNAME", "shared",
+                        "MINDOPS_FLYWAY_PASSWORD", "migration-only")));
+
+        assertTrue(failure.getMessage().contains("distinct"));
     }
 
     private ConfigurableApplicationContext runWithProfile(String profile, Map<String, Object> values) {

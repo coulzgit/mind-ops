@@ -6,3 +6,8 @@ spring:
   jpa:
     hibernate:
       ddl-auto: none
+  flyway:
+    enabled: true
+    url: ${MINDOPS_DB_URL:}
+    user: ${MINDOPS_FLYWAY_USERNAME:}
+    password: ${MINDOPS_FLYWAY_PASSWORD:}

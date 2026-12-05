@@ -12,7 +12,7 @@ Plateform IT - Monitoring Logs App.
 
 * JDK 21 ; `JAVA_HOME` doit pointer vers ce JDK (et non vers un JRE ou un autre JDK).
 * Accès à Maven Central au premier lancement pour télécharger Maven 3.9.0 et les dépendances ; le Maven Wrapper est fourni.
-* Docker Compose sera nécessaire pour l'environnement local lorsqu'il sera configuré.
+* Docker Desktop avec Docker Compose v2 pour lancer PostgreSQL en local.
 
 Sous PowerShell, si `JAVA_HOME` pointe vers un autre JDK, le définir pour la
 session courante avant d'utiliser le wrapper :
@@ -51,6 +51,8 @@ Le modèle métier des événements normalisés est décrit dans
 [docs/architecture/log-event.md](docs/architecture/log-event.md).
 Le collecteur HTTP JSON de première source est décrit dans
 [docs/architecture/log-collector.md](docs/architecture/log-collector.md).
+La persistance PostgreSQL, les ports et les migrations sont décrits dans
+[docs/architecture/persistence.md](docs/architecture/persistence.md).
 La préparation indépendante d'une proposition de ticket est décrite dans
 [docs/architecture/ticket-proposal.md](docs/architecture/ticket-proposal.md).
 Les règles déterministes d'analyse sont décrites dans
@@ -63,13 +65,17 @@ Activer un profil Spring avec `SPRING_PROFILES_ACTIVE=dev`, `test` ou `prod`.
 crée une base isolée pour chaque contexte. Le profil par défaut reste inchangé.
 Le profil `prod` refuse de démarrer s'il est combiné avec `dev` ou `test`.
 
-Le profil `prod` exige les variables `MINDOPS_DB_URL`, `MINDOPS_DB_USERNAME`
-et `MINDOPS_DB_PASSWORD` non vides et désactive la création automatique du
-schéma Hibernate. Les fournir par le mécanisme de secrets de l'environnement,
-jamais dans Git. Exemple de forme non sensible : URL `jdbc:h2:mem:exemple`,
-utilisateur `utilisateur-exemple`, mot de passe `mot-de-passe-exemple` ; cet
-exemple H2 ne constitue pas une configuration de production. Le pilote JDBC,
-la base réelle et les migrations restent à définir lors des tâches ultérieures.
+Le profil `prod` exige les variables `MINDOPS_DB_URL`, `MINDOPS_DB_USERNAME`,
+`MINDOPS_DB_PASSWORD`, `MINDOPS_FLYWAY_USERNAME` et `MINDOPS_FLYWAY_PASSWORD`
+non vides. L'application utilise les identifiants `MINDOPS_DB_*` pour ses
+opérations courantes ; Flyway utilise la même URL de base et un compte
+`MINDOPS_FLYWAY_*` distinct pour exécuter les migrations. Accorder au compte
+applicatif uniquement les droits runtime nécessaires, et réserver les
+privilèges DDL au compte Flyway.
+Fournir les secrets par le mécanisme de l'environnement, jamais dans Git.
+Exemple de forme non sensible : URL `jdbc:h2:mem:exemple`, utilisateur
+`utilisateur-exemple`, mot de passe `mot-de-passe-exemple` ; cet exemple H2 ne
+constitue pas une configuration de production.
 
 Le profil **Maven** `int` est distinct des profils Spring : il exécute les
 tests `*IT` via Failsafe pendant `verify`. Depuis la racine :
@@ -79,3 +85,60 @@ tests `*IT` via Failsafe pendant `verify`. Depuis la racine :
 ```
 
 Sous Unix : `./mvnw -Pint verify`. Un simple `test` n'exécute pas Failsafe.
+
+## Lancer l'application en local avec Docker Desktop
+
+`docker-compose.yml` démarre PostgreSQL 16 et crée deux rôles séparés : un rôle
+runtime pour l'application et un rôle de migration Flyway. Le port est limité à
+`127.0.0.1`. Depuis PowerShell, à la racine du dépôt :
+
+```powershell
+$env:MINDOPS_DB_URL = "jdbc:postgresql://localhost:5434/mindops"
+$env:MINDOPS_DB_USERNAME = "mindops_app"
+$env:MINDOPS_DB_PASSWORD = "mindops-app-local"
+$env:MINDOPS_FLYWAY_USERNAME = "mindops_migrator"
+$env:MINDOPS_FLYWAY_PASSWORD = "mindops-migrator-local"
+$env:MINDOPS_TEST_POSTGRES_URL = "jdbc:postgresql://localhost:5434/mindops_test"
+$env:MINDOPS_TEST_POSTGRES_USERNAME = "mindops_app"
+$env:MINDOPS_TEST_POSTGRES_PASSWORD = "mindops-app-local"
+$env:MINDOPS_TEST_POSTGRES_FLYWAY_USERNAME = "mindops_migrator"
+$env:MINDOPS_TEST_POSTGRES_FLYWAY_PASSWORD = "mindops-migrator-local"
+$env:SPRING_PROFILES_ACTIVE = "prod"
+docker compose up -d --wait
+.\mvnw.cmd -pl core-service -am install
+.\mvnw.cmd -pl core-service spring-boot:run
+```
+
+La première commande Maven installe les modules du réacteur dans le dépôt Maven
+local ; la seconde cible le module `core-service` pour lancer l'application,
+connectée à PostgreSQL dans Docker. Le profil `prod` est utilisé ici uniquement
+pour activer PostgreSQL et Flyway ; les valeurs par défaut Compose sont réservées
+à un environnement local et ne doivent jamais être réutilisées en production.
+Lancer ensuite les tests PostgreSQL avec :
+
+```powershell
+.\mvnw.cmd -pl log-service -Dtest=PostgresPersistenceIntegrationTest test
+```
+
+Le service crée une base `mindops_test` distincte avec les mêmes rôles à moindre
+privilège. Le volume nommé conserve les deux bases après l'arrêt des conteneurs.
+Pour arrêter PostgreSQL sans supprimer les données :
+
+```powershell
+docker compose down
+```
+
+Pour arrêter la base et supprimer ses données locales :
+
+```powershell
+docker compose down -v
+```
+
+Le port hôte par défaut est `5434`. La variable `MINDOPS_DB_PORT` permet de
+choisir un autre port ; adapter alors les URL JDBC ci-dessus. Les variables
+`MINDOPS_POSTGRES_ADMIN_PASSWORD`, `MINDOPS_DB_USERNAME`,
+`MINDOPS_DB_PASSWORD`, `MINDOPS_FLYWAY_USERNAME` et
+`MINDOPS_FLYWAY_PASSWORD` permettent de personnaliser les identifiants locaux.
+Les rôles ne sont créés qu'à l'initialisation du volume ; après un changement
+d'identifiants, supprimer ce volume avec `docker compose down -v` avant de
+redémarrer.

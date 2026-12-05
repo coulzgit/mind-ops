@@ -17,6 +17,26 @@ jobs:
   maven-java-21:
     name: Maven Build & Test (Java 21)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: mindops_test
+          POSTGRES_USER: mindops_test
+          POSTGRES_PASSWORD: mindops_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mindops_test -d mindops_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      MINDOPS_TEST_POSTGRES_URL: jdbc:postgresql://localhost:5432/mindops_test
+      MINDOPS_TEST_POSTGRES_USERNAME: mindops_test
+      MINDOPS_TEST_POSTGRES_PASSWORD: mindops_test
+      MINDOPS_TEST_POSTGRES_FLYWAY_USERNAME: mindops_test
+      MINDOPS_TEST_POSTGRES_FLYWAY_PASSWORD: mindops_test
 
     steps:
       - name: Checkout repository
@@ -38,3 +58,10 @@ jobs:
 
       - name: Build and run tests
         run: ./mvnw clean verify --batch-mode --no-transfer-progress
+
+      - name: Require PostgreSQL integration tests to execute
+        run: >-
+          python3 -c "import xml.etree.ElementTree as ET; root = ET.parse(
+          'log-service/target/surefire-reports/TEST-com.logops.logservice.infrastructure.persistence.PostgresPersistenceIntegrationTest.xml'
+          ).getroot(); assert int(root.attrib['tests']) > 0 and
+          int(root.attrib['skipped']) == 0, root.attrib"
