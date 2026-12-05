@@ -24,8 +24,13 @@ Elle crée les tables :
 - `log_events` ;
 - `log_event_metadata` ;
 - `log_analyses` ;
-- `ticket_proposals` ;
-- `ticket_proposal_evidence`.
+- `log_ticket_proposals` ;
+- `log_ticket_proposal_evidence`.
+
+Toutes les tables du module utilisent le préfixe `log_` pour rendre leur
+propriété explicite et éviter de mélanger leurs noms avec ceux d'autres modules.
+Les longueurs des colonnes textuelles et des enums sont déclarées dans les
+entités JPA en cohérence avec la migration.
 
 Une contrainte unique empêche deux propositions pour le même événement.
 

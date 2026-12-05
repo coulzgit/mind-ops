@@ -25,35 +25,36 @@ public class LogEventEntity {
     @Column(name = "id", nullable = false)
     private UUID id;
 
-    @Column(nullable = false)
+    @Column(name = "source", nullable = false, length = 255)
     private String source;
 
-    @Column(nullable = false)
+    @Column(name = "environment", nullable = false, length = 255)
     private String environment;
 
     @Column(name = "occurred_at", nullable = false)
     private Instant occurredAt;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(name = "level", nullable = false, length = 20)
     private LogLevel level;
 
-    @Column(nullable = false)
+    @Column(name = "service", nullable = false, length = 255)
     private String service;
 
-    @Column(name = "correlation_id")
+    @Column(name = "correlation_id", length = 255)
     private String correlationId;
 
-    @Column(nullable = false, columnDefinition = "text")
+    @Column(name = "message", nullable = false, columnDefinition = "text")
     private String message;
 
     @Column(name = "stack_trace", columnDefinition = "text")
     private String stackTrace;
 
     @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "log_event_metadata", joinColumns = @JoinColumn(name = "event_id"))
-    @MapKeyColumn(name = "metadata_key")
-    @Column(name = "metadata_value", nullable = false)
+    @CollectionTable(name = "log_event_metadata",
+            joinColumns = @JoinColumn(name = "event_id"))
+    @MapKeyColumn(name = "metadata_key", length = 255)
+    @Column(name = "metadata_value", nullable = false, length = 1024)
     private Map<String, String> metadata = new HashMap<>();
 
     protected LogEventEntity() {

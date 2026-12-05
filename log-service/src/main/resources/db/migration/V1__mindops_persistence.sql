@@ -28,7 +28,7 @@ CREATE TABLE log_analyses (
         FOREIGN KEY (event_id) REFERENCES log_events(id) ON DELETE CASCADE
 );
 
-CREATE TABLE ticket_proposals (
+CREATE TABLE log_ticket_proposals (
     id UUID PRIMARY KEY,
     event_id UUID NOT NULL,
     summary VARCHAR(1024) NOT NULL,
@@ -37,19 +37,19 @@ CREATE TABLE ticket_proposals (
     family VARCHAR(20) NOT NULL,
     status VARCHAR(30) NOT NULL,
     created_at TIMESTAMPTZ NOT NULL,
-    CONSTRAINT uq_ticket_proposals_event UNIQUE (event_id),
-    CONSTRAINT fk_ticket_proposal_event
+    CONSTRAINT uq_log_ticket_proposals_event UNIQUE (event_id),
+    CONSTRAINT fk_log_ticket_proposal_event
         FOREIGN KEY (event_id) REFERENCES log_events(id) ON DELETE CASCADE
 );
 
-CREATE TABLE ticket_proposal_evidence (
+CREATE TABLE log_ticket_proposal_evidence (
     proposal_id UUID NOT NULL,
     evidence_order INTEGER NOT NULL,
     evidence TEXT NOT NULL,
     PRIMARY KEY (proposal_id, evidence_order),
-    CONSTRAINT fk_ticket_evidence_proposal
-        FOREIGN KEY (proposal_id) REFERENCES ticket_proposals(id) ON DELETE CASCADE
+    CONSTRAINT fk_log_ticket_evidence_proposal
+        FOREIGN KEY (proposal_id) REFERENCES log_ticket_proposals(id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_ticket_proposals_event_id
-    ON ticket_proposals(event_id);
+CREATE INDEX idx_log_ticket_proposals_event_id
+    ON log_ticket_proposals(event_id);
