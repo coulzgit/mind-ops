@@ -5,7 +5,7 @@ import com.logops.logservice.domain.model.LogEventId;
 
 import java.util.Optional;
 
-public interface LogAnalysisRepository {
+public interface LogAnalysisRepositoryPort {
     LogAnalysis save(LogAnalysis analysis);
 
     Optional<LogAnalysis> findByEventId(LogEventId eventId);

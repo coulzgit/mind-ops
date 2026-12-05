@@ -1,6 +1,6 @@
 package com.logops.logservice.application.usecase;
 
-import com.logops.logservice.application.port.out.LogEventRepository;
+import com.logops.logservice.application.port.out.LogEventRepositoryPort;
 import com.logops.logservice.domain.enums.LogLevel;
 import com.logops.logservice.domain.model.LogEnvironment;
 import com.logops.logservice.domain.model.LogEvent;
@@ -23,7 +23,7 @@ class IngestLogEventUseCaseTest {
 
     @Test
     void persistsEventThroughRepository() {
-        LogEventRepository repository = mock(LogEventRepository.class);
+        LogEventRepositoryPort repository = mock(LogEventRepositoryPort.class);
         LogEvent event = new LogEvent(
                 LogEventId.newId(),
                 new LogSource("test"),
@@ -45,7 +45,7 @@ class IngestLogEventUseCaseTest {
 
     @Test
     void rejectsNullEventWithoutCallingRepository() {
-        LogEventRepository repository = mock(LogEventRepository.class);
+        LogEventRepositoryPort repository = mock(LogEventRepositoryPort.class);
 
         assertThrows(IllegalArgumentException.class,
                 () -> new IngestLogEventUseCase(repository).ingest(null));

@@ -1,6 +1,6 @@
 package com.logops.logservice.infrastructure.web;
 
-import com.logops.logservice.application.usecase.IngestLogEventUseCase;
+import com.logops.logservice.application.port.in.IngestLogEventPort;
 import com.logops.logservice.infrastructure.collector.LogCollectionException;
 import com.logops.logservice.infrastructure.collector.LogCollectorProperties;
 import com.logops.logservice.infrastructure.collector.LogEventMapper;
@@ -17,12 +17,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class LogIngestionController {
     private final LogCollectorProperties properties;
     private final LogEventMapper mapper;
-    private final IngestLogEventUseCase useCase;
+    private final IngestLogEventPort useCase;
 
     public LogIngestionController(
             LogCollectorProperties properties,
             LogEventMapper mapper,
-            IngestLogEventUseCase useCase) {
+            IngestLogEventPort useCase) {
         this.properties = properties;
         this.mapper = mapper;
         this.useCase = useCase;

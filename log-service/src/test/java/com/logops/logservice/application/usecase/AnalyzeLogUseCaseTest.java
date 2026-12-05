@@ -1,8 +1,8 @@
 package com.logops.logservice.application.usecase;
 
-import com.logops.logservice.application.port.out.LogAnalysisRepository;
+import com.logops.logservice.application.port.out.LogAnalysisRepositoryPort;
 import com.logops.logservice.application.port.out.LogClassificationException;
-import com.logops.logservice.application.port.out.LogClassifier;
+import com.logops.logservice.application.port.out.LogClassifierPort;
 import com.logops.logservice.domain.enums.IncidentFamily;
 import com.logops.logservice.domain.enums.IncidentSeverity;
 import com.logops.logservice.domain.enums.LogLevel;
@@ -31,10 +31,10 @@ import static org.mockito.Mockito.when;
 class AnalyzeLogUseCaseTest {
 
     @Mock
-    private LogClassifier classifier;
+    private LogClassifierPort classifier;
 
     @Mock
-    private LogAnalysisRepository repository;
+    private LogAnalysisRepositoryPort repository;
 
     @Test
     void returnsClassifierResultForEvent() {

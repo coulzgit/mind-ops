@@ -1,6 +1,6 @@
 package com.logops.logservice.infrastructure.classification;
 
-import com.logops.logservice.application.port.out.LogClassifier;
+import com.logops.logservice.application.port.out.LogClassifierPort;
 import com.logops.logservice.domain.enums.IncidentFamily;
 import com.logops.logservice.domain.model.LogAnalysis;
 import com.logops.logservice.domain.model.LogEvent;
@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-public class DeterministicLogClassifier implements LogClassifier {
+public class DeterministicLogClassifier implements LogClassifierPort {
     private final Map<IncidentFamily, List<String>> rules;
     private final List<IncidentFamily> priority;
     private final LogKeywordNormalizer normalizer;

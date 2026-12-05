@@ -1,6 +1,6 @@
 package com.logops.logservice.infrastructure.persistence.adapter;
 
-import com.logops.logservice.application.port.out.IncidentTicketProposalRepository;
+import com.logops.logservice.application.port.out.IncidentTicketProposalRepositoryPort;
 import com.logops.logservice.domain.model.IncidentTicketProposal;
 import com.logops.logservice.domain.model.IncidentTicketProposalId;
 import com.logops.logservice.domain.model.LogEventId;
@@ -12,7 +12,7 @@ import java.util.Optional;
 
 @Repository
 public class JpaIncidentTicketProposalRepository
-        implements IncidentTicketProposalRepository {
+        implements IncidentTicketProposalRepositoryPort {
     private final SpringDataIncidentTicketProposalRepository repository;
 
     public JpaIncidentTicketProposalRepository(

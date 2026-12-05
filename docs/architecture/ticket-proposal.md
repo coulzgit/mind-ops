@@ -27,7 +27,7 @@ en proposition. Une proposition n'est créée que pour une sévérité `HIGH` ou
 
 ## Publication
 
-`BacklogTicketPublisher` est le port applicatif de publication. La couche
+`BacklogTicketPublisherPort` est le port applicatif de publication. La couche
 application vérifie d'abord si une publication existe déjà pour l'événement,
 afin d'éviter une seconde proposition. Une implémentation réelle de Jira reste
 hors périmètre T07.

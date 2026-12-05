@@ -3,9 +3,9 @@
 T09 conserve les événements de log, leurs analyses et les propositions de ticket
 dans PostgreSQL. Les ports applicatifs restent indépendants de JPA :
 
-- `LogEventRepository`
-- `LogAnalysisRepository`
-- `IncidentTicketProposalRepository`
+- `LogEventRepositoryPort`
+- `LogAnalysisRepositoryPort`
+- `IncidentTicketProposalRepositoryPort`
 
 ## Adaptateur
 

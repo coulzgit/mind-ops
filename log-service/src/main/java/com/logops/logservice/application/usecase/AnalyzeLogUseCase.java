@@ -1,17 +1,18 @@
 package com.logops.logservice.application.usecase;
 
-import com.logops.logservice.application.port.out.LogAnalysisRepository;
-import com.logops.logservice.application.port.out.LogClassifier;
+import com.logops.logservice.application.port.in.AnalyzeLogPort;
+import com.logops.logservice.application.port.out.LogAnalysisRepositoryPort;
+import com.logops.logservice.application.port.out.LogClassifierPort;
 import com.logops.logservice.domain.model.LogAnalysis;
 import com.logops.logservice.domain.model.LogEvent;
 
-public class AnalyzeLogUseCase {
-    private final LogClassifier classifier;
-    private final LogAnalysisRepository repository;
+public class AnalyzeLogUseCase implements AnalyzeLogPort {
+    private final LogClassifierPort classifier;
+    private final LogAnalysisRepositoryPort repository;
 
     public AnalyzeLogUseCase(
-            LogClassifier classifier,
-            LogAnalysisRepository repository) {
+            LogClassifierPort classifier,
+            LogAnalysisRepositoryPort repository) {
         if (classifier == null) {
             throw new IllegalArgumentException("classifier is required");
         }
@@ -22,6 +23,7 @@ public class AnalyzeLogUseCase {
         this.repository = repository;
     }
 
+    @Override
     public LogAnalysis analyze(LogEvent event) {
         if (event == null) {
             throw new IllegalArgumentException("event is required");

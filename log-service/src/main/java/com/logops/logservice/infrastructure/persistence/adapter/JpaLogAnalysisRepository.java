@@ -1,6 +1,6 @@
 package com.logops.logservice.infrastructure.persistence.adapter;
 
-import com.logops.logservice.application.port.out.LogAnalysisRepository;
+import com.logops.logservice.application.port.out.LogAnalysisRepositoryPort;
 import com.logops.logservice.domain.model.LogAnalysis;
 import com.logops.logservice.domain.model.LogEventId;
 import com.logops.logservice.infrastructure.persistence.mapper.PersistenceMapper;
@@ -10,7 +10,7 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 @Repository
-public class JpaLogAnalysisRepository implements LogAnalysisRepository {
+public class JpaLogAnalysisRepository implements LogAnalysisRepositoryPort {
     private final SpringDataLogAnalysisRepository repository;
 
     public JpaLogAnalysisRepository(SpringDataLogAnalysisRepository repository) {
