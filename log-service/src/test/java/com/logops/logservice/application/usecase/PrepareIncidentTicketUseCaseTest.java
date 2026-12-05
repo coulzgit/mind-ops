@@ -1,6 +1,7 @@
 package com.logops.logservice.application.usecase;
 
 import com.logops.logservice.application.port.out.BacklogTicketPublisher;
+import com.logops.logservice.application.port.out.IncidentTicketProposalRepository;
 import com.logops.logservice.application.port.out.TicketPublicationException;
 import com.logops.logservice.domain.enums.IncidentFamily;
 import com.logops.logservice.domain.enums.IncidentSeverity;
@@ -16,6 +17,7 @@ import com.logops.logservice.domain.model.LogSource;
 import com.logops.logservice.domain.model.TicketPublication;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -27,7 +29,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -36,16 +40,20 @@ class PrepareIncidentTicketUseCaseTest {
     @Mock
     private BacklogTicketPublisher publisher;
 
+    @Mock
+    private IncidentTicketProposalRepository proposalRepository;
+
     @Test
     void rejectsLowAndMediumSeverity() {
         LogEvent event = event();
         LogAnalysis low = analysis(event, IncidentSeverity.LOW);
 
         PrepareIncidentTicketUseCase.TicketPreparationResult result =
-                new PrepareIncidentTicketUseCase(publisher).prepare(event, low);
+                useCase().prepare(event, low);
 
         assertEquals(TicketPreparationStatus.REJECTED_LOW_SEVERITY, result.status());
         verify(publisher, never()).findPublished(event.id());
+        verifyNoInteractions(proposalRepository);
     }
 
     @Test
@@ -55,15 +63,23 @@ class PrepareIncidentTicketUseCaseTest {
         when(publisher.findPublished(event.id())).thenReturn(Optional.empty());
         when(publisher.publish(org.mockito.ArgumentMatchers.any()))
                 .thenReturn(new TicketPublication("TICKET-123"));
+        when(proposalRepository.findByEventId(event.id())).thenReturn(Optional.empty());
+        when(proposalRepository.save(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
         PrepareIncidentTicketUseCase.TicketPreparationResult result =
-                new PrepareIncidentTicketUseCase(publisher).prepare(event, analysis);
+                useCase().prepare(event, analysis);
 
         assertEquals(TicketPreparationStatus.PUBLISHED, result.status());
         assertNotNull(result.proposal());
         assertEquals(TicketProposalStatus.PUBLISHED, result.proposal().status());
         assertEquals("TICKET-123", result.publication().reference());
         assertProposalEvidence(result.proposal());
+        ArgumentCaptor<IncidentTicketProposal> saved =
+                ArgumentCaptor.forClass(IncidentTicketProposal.class);
+        verify(proposalRepository, times(2)).save(saved.capture());
+        assertEquals(TicketProposalStatus.PROPOSED, saved.getAllValues().getFirst().status());
+        assertEquals(TicketProposalStatus.PUBLISHED, saved.getAllValues().getLast().status());
     }
 
     @Test
@@ -74,11 +90,12 @@ class PrepareIncidentTicketUseCaseTest {
         when(publisher.findPublished(event.id())).thenReturn(Optional.of(existing));
 
         PrepareIncidentTicketUseCase.TicketPreparationResult result =
-                new PrepareIncidentTicketUseCase(publisher).prepare(event, analysis);
+                useCase().prepare(event, analysis);
 
         assertEquals(TicketPreparationStatus.ALREADY_PUBLISHED, result.status());
         assertEquals(existing, result.publication());
         verify(publisher, never()).publish(org.mockito.ArgumentMatchers.any());
+        verifyNoInteractions(proposalRepository);
     }
 
     @Test
@@ -88,9 +105,17 @@ class PrepareIncidentTicketUseCaseTest {
         when(publisher.findPublished(event.id())).thenReturn(Optional.empty());
         when(publisher.publish(org.mockito.ArgumentMatchers.any()))
                 .thenThrow(new TicketPublicationException("backlog unavailable"));
+        when(proposalRepository.findByEventId(event.id())).thenReturn(Optional.empty());
+        when(proposalRepository.save(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
         assertThrows(TicketPublicationException.class,
-                () -> new PrepareIncidentTicketUseCase(publisher).prepare(event, analysis));
+                () -> useCase().prepare(event, analysis));
+        ArgumentCaptor<IncidentTicketProposal> saved =
+                ArgumentCaptor.forClass(IncidentTicketProposal.class);
+        verify(proposalRepository, times(2)).save(saved.capture());
+        assertEquals(TicketProposalStatus.PUBLICATION_FAILED,
+                saved.getAllValues().getLast().status());
     }
 
     @Test
@@ -101,7 +126,11 @@ class PrepareIncidentTicketUseCaseTest {
                 IncidentFamily.APPLICATION, IncidentSeverity.HIGH);
 
         assertThrows(IllegalArgumentException.class,
-                () -> new PrepareIncidentTicketUseCase(publisher).prepare(event, analysis));
+                () -> useCase().prepare(event, analysis));
+    }
+
+    private PrepareIncidentTicketUseCase useCase() {
+        return new PrepareIncidentTicketUseCase(publisher, proposalRepository);
     }
 
     private void assertProposalEvidence(IncidentTicketProposal proposal) {

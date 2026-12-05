@@ -1,20 +1,23 @@
 package com.logops.logservice.infrastructure.persistence;
 
+import com.logops.logservice.application.port.out.BacklogTicketPublisher;
 import com.logops.logservice.application.port.out.IncidentTicketProposalRepository;
 import com.logops.logservice.application.port.out.LogAnalysisRepository;
 import com.logops.logservice.application.port.out.LogEventRepository;
-import com.logops.logservice.domain.enums.IncidentFamily;
-import com.logops.logservice.domain.enums.IncidentSeverity;
+import com.logops.logservice.application.usecase.AnalyzeLogUseCase;
+import com.logops.logservice.application.usecase.IngestLogEventUseCase;
+import com.logops.logservice.application.usecase.PrepareIncidentTicketUseCase;
 import com.logops.logservice.domain.enums.LogLevel;
-import com.logops.logservice.domain.enums.TicketProposalStatus;
+import com.logops.logservice.domain.enums.TicketPreparationStatus;
 import com.logops.logservice.domain.model.IncidentTicketProposal;
-import com.logops.logservice.domain.model.IncidentTicketProposalId;
 import com.logops.logservice.domain.model.LogAnalysis;
 import com.logops.logservice.domain.model.LogEnvironment;
 import com.logops.logservice.domain.model.LogEvent;
 import com.logops.logservice.domain.model.LogEventId;
 import com.logops.logservice.domain.model.LogSource;
+import com.logops.logservice.domain.model.TicketPublication;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
@@ -22,33 +25,30 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-@Testcontainers(disabledWithoutDocker = true)
+@EnabledIfEnvironmentVariable(
+        named = "MINDOPS_TEST_POSTGRES_URL",
+        matches = ".+")
 @SpringBootTest(
         classes = PostgresPersistenceIntegrationTest.TestApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class PostgresPersistenceIntegrationTest {
 
-    @Container
-    static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:16-alpine");
-
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
+        registry.add("spring.datasource.url",
+                () -> System.getenv("MINDOPS_TEST_POSTGRES_URL"));
+        registry.add("spring.datasource.username",
+                () -> System.getenv("MINDOPS_TEST_POSTGRES_USERNAME"));
+        registry.add("spring.datasource.password",
+                () -> System.getenv("MINDOPS_TEST_POSTGRES_PASSWORD"));
         registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
         registry.add("spring.flyway.enabled", () -> "true");
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
@@ -63,22 +63,36 @@ class PostgresPersistenceIntegrationTest {
     @Autowired
     private IncidentTicketProposalRepository proposalRepository;
 
+    @Autowired
+    private IngestLogEventUseCase ingestLogEvent;
+
+    @Autowired
+    private AnalyzeLogUseCase analyzeLog;
+
     @Test
     void migrationsRestoreEventAnalysisAndProposalLinks() {
         LogEvent event = event();
-        LogEvent savedEvent = logEventRepository.save(event);
+        LogEvent savedEvent = ingestLogEvent.ingest(event);
         assertEquals(event, savedEvent);
 
-        LogAnalysis analysis = new LogAnalysis(
-                event.id(),
-                LogLevel.ERROR,
-                IncidentFamily.APPLICATION,
-                IncidentSeverity.HIGH);
-        LogAnalysis savedAnalysis = logAnalysisRepository.save(analysis);
-        assertEquals(analysis, savedAnalysis);
+        LogAnalysis analysis = analyzeLog.analyze(event);
 
-        IncidentTicketProposal proposal = proposal(event);
-        IncidentTicketProposal savedProposal = proposalRepository.save(proposal);
+        BacklogTicketPublisher publisher = new BacklogTicketPublisher() {
+            @Override
+            public Optional<TicketPublication> findPublished(LogEventId eventId) {
+                return Optional.empty();
+            }
+
+            @Override
+            public TicketPublication publish(IncidentTicketProposal proposal) {
+                return new TicketPublication("TEST-123");
+            }
+        };
+        PrepareIncidentTicketUseCase.TicketPreparationResult ticketResult =
+                new PrepareIncidentTicketUseCase(publisher, proposalRepository)
+                        .prepare(event, analysis);
+        assertEquals(TicketPreparationStatus.PUBLISHED, ticketResult.status());
+        IncidentTicketProposal proposal = ticketResult.proposal();
 
         assertEquals(event, logEventRepository.findById(event.id()).orElseThrow());
         assertEquals(analysis,
@@ -111,19 +125,6 @@ class PostgresPersistenceIntegrationTest {
                 "Payment failed",
                 Optional.of("IllegalStateException"),
                 Map.of("host", "test-host"));
-    }
-
-    private IncidentTicketProposal proposal(LogEvent event) {
-        return new IncidentTicketProposal(
-                IncidentTicketProposalId.newId(),
-                event.id(),
-                "Investigate application incident",
-                List.of("event=" + event.id().value(), "message=" + event.message()),
-                IncidentSeverity.HIGH,
-                "Validate the application logs",
-                IncidentFamily.APPLICATION,
-                TicketProposalStatus.PROPOSED,
-                Instant.parse("2026-12-04T12:05:00Z"));
     }
 
     @SpringBootApplication(scanBasePackages = "com.logops.logservice")

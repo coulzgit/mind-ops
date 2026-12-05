@@ -32,12 +32,16 @@ Une contrainte unique empêche deux propositions pour le même événement.
 ## Configuration
 
 Flyway est désactivé pour les profils H2 locaux et les tests. Il est activé dans
-`application-prod.yaml`. Les variables `MINDOPS_DB_URL`,
-`MINDOPS_DB_USERNAME` et `MINDOPS_DB_PASSWORD` restent externes et ne sont pas
-committées.
+`application-prod.yaml` avec `MINDOPS_FLYWAY_USERNAME` et
+`MINDOPS_FLYWAY_PASSWORD`, distincts des identifiants runtime
+`MINDOPS_DB_USERNAME` et `MINDOPS_DB_PASSWORD`, sur la même URL de base
+`MINDOPS_DB_URL`. Le rôle runtime reçoit les privilèges de données nécessaires ;
+les privilèges DDL sont réservés au rôle Flyway. Toutes les valeurs restent
+externes et ne sont pas committées.
 
 ## Tests PostgreSQL
 
-Le test `PostgresPersistenceIntegrationTest` utilise Testcontainers avec
-PostgreSQL 16. Docker doit être actif pour exécuter réellement les migrations
-et les écritures. Sans Docker, le test est ignoré automatiquement.
+Le test `PostgresPersistenceIntegrationTest` exécute les migrations et écritures
+sur PostgreSQL 16. La CI fournit un service PostgreSQL dédié. En local, définir
+`MINDOPS_TEST_POSTGRES_URL`, `MINDOPS_TEST_POSTGRES_USERNAME` et
+`MINDOPS_TEST_POSTGRES_PASSWORD` ; sans URL, le test est ignoré.

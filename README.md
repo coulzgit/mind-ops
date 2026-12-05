@@ -65,13 +65,17 @@ Activer un profil Spring avec `SPRING_PROFILES_ACTIVE=dev`, `test` ou `prod`.
 crée une base isolée pour chaque contexte. Le profil par défaut reste inchangé.
 Le profil `prod` refuse de démarrer s'il est combiné avec `dev` ou `test`.
 
-Le profil `prod` exige les variables `MINDOPS_DB_URL`, `MINDOPS_DB_USERNAME`
-et `MINDOPS_DB_PASSWORD` non vides et désactive la création automatique du
-schéma Hibernate. Les fournir par le mécanisme de secrets de l'environnement,
-jamais dans Git. Exemple de forme non sensible : URL `jdbc:h2:mem:exemple`,
-utilisateur `utilisateur-exemple`, mot de passe `mot-de-passe-exemple` ; cet
-exemple H2 ne constitue pas une configuration de production. Le pilote JDBC,
-la base réelle et les migrations restent à définir lors des tâches ultérieures.
+Le profil `prod` exige les variables `MINDOPS_DB_URL`, `MINDOPS_DB_USERNAME`,
+`MINDOPS_DB_PASSWORD`, `MINDOPS_FLYWAY_USERNAME` et `MINDOPS_FLYWAY_PASSWORD`
+non vides. L'application utilise les identifiants `MINDOPS_DB_*` pour ses
+opérations courantes ; Flyway utilise la même URL de base et un compte
+`MINDOPS_FLYWAY_*` distinct pour exécuter les migrations. Accorder au compte
+applicatif uniquement les droits runtime nécessaires, et réserver les
+privilèges DDL au compte Flyway.
+Fournir les secrets par le mécanisme de l'environnement, jamais dans Git.
+Exemple de forme non sensible : URL `jdbc:h2:mem:exemple`, utilisateur
+`utilisateur-exemple`, mot de passe `mot-de-passe-exemple` ; cet exemple H2 ne
+constitue pas une configuration de production.
 
 Le profil **Maven** `int` est distinct des profils Spring : il exécute les
 tests `*IT` via Failsafe pendant `verify`. Depuis la racine :
