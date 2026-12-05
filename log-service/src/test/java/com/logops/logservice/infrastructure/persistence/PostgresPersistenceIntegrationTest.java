@@ -33,7 +33,6 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(
@@ -68,27 +67,26 @@ class PostgresPersistenceIntegrationTest {
     void migrationsRestoreEventAnalysisAndProposalLinks() {
         LogEvent event = event();
         LogEvent savedEvent = logEventRepository.save(event);
-        assertEquals(savedEvent.id(), event.id());
+        assertEquals(event, savedEvent);
 
-        LogAnalysis savedAnalysis = logAnalysisRepository.save(
-                new LogAnalysis(
-                        event.id(),
-                        LogLevel.ERROR,
-                        IncidentFamily.APPLICATION,
-                        IncidentSeverity.HIGH));
-        assertEquals(event.id(), savedAnalysis.eventId());
+        LogAnalysis analysis = new LogAnalysis(
+                event.id(),
+                LogLevel.ERROR,
+                IncidentFamily.APPLICATION,
+                IncidentSeverity.HIGH);
+        LogAnalysis savedAnalysis = logAnalysisRepository.save(analysis);
+        assertEquals(analysis, savedAnalysis);
 
         IncidentTicketProposal proposal = proposal(event);
         IncidentTicketProposal savedProposal = proposalRepository.save(proposal);
 
-        assertTrue(logEventRepository.findById(event.id()).isPresent());
-        assertEquals(IncidentFamily.APPLICATION,
-                logAnalysisRepository.findByEventId(event.id())
-                        .orElseThrow().family());
-        assertEquals(savedProposal.id(),
-                proposalRepository.findById(proposal.id()).orElseThrow().id());
-        assertEquals(savedProposal.id(),
-                proposalRepository.findByEventId(event.id()).orElseThrow().id());
+        assertEquals(event, logEventRepository.findById(event.id()).orElseThrow());
+        assertEquals(analysis,
+                logAnalysisRepository.findByEventId(event.id()).orElseThrow());
+        assertEquals(proposal,
+                proposalRepository.findById(proposal.id()).orElseThrow());
+        assertEquals(proposal,
+                proposalRepository.findByEventId(event.id()).orElseThrow());
     }
 
     @Test
