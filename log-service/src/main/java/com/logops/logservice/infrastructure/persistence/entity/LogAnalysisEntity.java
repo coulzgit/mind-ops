@@ -20,15 +20,15 @@ public class LogAnalysisEntity {
     private UUID eventId;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(name = "level", nullable = false, length = 20)
     private LogLevel level;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(name = "family", nullable = false, length = 20)
     private IncidentFamily family;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(name = "severity", nullable = false, length = 20)
     private IncidentSeverity severity;
 
     protected LogAnalysisEntity() {

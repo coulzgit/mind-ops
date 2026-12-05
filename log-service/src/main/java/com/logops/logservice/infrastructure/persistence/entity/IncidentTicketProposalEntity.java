@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "ticket_proposals")
+@Table(name = "log_ticket_proposals")
 public class IncidentTicketProposalEntity {
     @Id
     @Column(name = "id", nullable = false)
@@ -30,29 +30,29 @@ public class IncidentTicketProposalEntity {
     @Column(name = "event_id", nullable = false)
     private UUID eventId;
 
-    @Column(nullable = false)
+    @Column(name = "summary", nullable = false, length = 1024)
     private String summary;
 
     @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "ticket_proposal_evidence",
+    @CollectionTable(name = "log_ticket_proposal_evidence",
             joinColumns = @JoinColumn(name = "proposal_id"))
     @OrderColumn(name = "evidence_order")
     @Column(name = "evidence", nullable = false, columnDefinition = "text")
     private List<String> evidence = new ArrayList<>();
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(name = "severity", nullable = false, length = 20)
     private IncidentSeverity severity;
 
-    @Column(nullable = false, columnDefinition = "text")
+    @Column(name = "recommendation", nullable = false, columnDefinition = "text")
     private String recommendation;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(name = "family", nullable = false, length = 20)
     private IncidentFamily family;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(name = "status", nullable = false, length = 30)
     private TicketProposalStatus status;
 
     @Column(name = "created_at", nullable = false)
