@@ -5,6 +5,13 @@ spring:
   flyway:
     enabled: false
 
+springdoc:
+  api-docs:
+    enabled: ${MINDOPS_API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${MINDOPS_API_DOCS_ENABLED:false}
+    disable-swagger-default-url: true
+
 mindops:
   log:
     collector:

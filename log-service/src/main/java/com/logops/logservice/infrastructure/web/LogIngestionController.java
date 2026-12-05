@@ -5,6 +5,10 @@ import com.logops.logservice.infrastructure.collector.LogCollectionException;
 import com.logops.logservice.infrastructure.collector.LogCollectorProperties;
 import com.logops.logservice.infrastructure.collector.LogEventMapper;
 import com.logops.logservice.infrastructure.collector.RawLogRecord;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,6 +33,13 @@ public class LogIngestionController {
     }
 
     @PostMapping("/collect")
+    @Operation(summary = "Collecter un événement de log",
+            description = "Valide, normalise et persiste un événement de log.")
+    @ApiResponse(responseCode = "202", description = "Événement accepté",
+            content = @Content(schema = @Schema(implementation = LogIngestionResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Corps JSON ou événement invalide")
+    @ApiResponse(responseCode = "503", description = "Collecteur désactivé",
+            content = @Content(schema = @Schema(implementation = LogIngestionResponse.class)))
     public ResponseEntity<LogIngestionResponse> collect(
             @RequestBody(required = false) RawLogRecord record) {
         if (!properties.isEnabled()) {

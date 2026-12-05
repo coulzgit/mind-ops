@@ -86,6 +86,22 @@ tests `*IT` via Failsafe pendant `verify`. Depuis la racine :
 
 Sous Unix : `./mvnw -Pint verify`. Un simple `test` n'exécute pas Failsafe.
 
+## Documentation des API
+
+Avec le profil Spring `dev`, Swagger UI est disponible à
+`http://localhost:8080/swagger-ui/index.html` et le document OpenAPI JSON à
+`http://localhost:8080/v3/api-docs` (adapter le port si nécessaire). La
+documentation décrit les API exposées par `core-service`, notamment
+`POST /api/logs/collect`.
+
+Swagger est désactivé par défaut avec les autres profils. Pour l'activer
+explicitement en local, notamment avec le profil `prod` utilisé avec Docker,
+définir `MINDOPS_API_DOCS_ENABLED=true` avant de lancer l'application. Définir
+la variable à `false` permet également de le désactiver avec `dev`.
+Ces endpoints ne sont pas authentifiés et Swagger UI permet d'envoyer des
+requêtes : ne les activer que dans un environnement de confiance, ou après
+mise en place de contrôles d'accès adaptés.
+
 ## Lancer l'application en local avec Docker Desktop
 
 `docker-compose.yml` démarre PostgreSQL 16 et crée deux rôles séparés : un rôle
