@@ -1,7 +1,8 @@
 package com.logops.logservice.application.usecase;
 
-import com.logops.logservice.application.port.out.BacklogTicketPublisher;
-import com.logops.logservice.application.port.out.IncidentTicketProposalRepository;
+import com.logops.logservice.application.port.in.PrepareIncidentTicketPort;
+import com.logops.logservice.application.port.out.BacklogTicketPublisherPort;
+import com.logops.logservice.application.port.out.IncidentTicketProposalRepositoryPort;
 import com.logops.logservice.application.port.out.TicketPublicationException;
 import com.logops.logservice.domain.enums.IncidentSeverity;
 import com.logops.logservice.domain.enums.TicketPreparationStatus;
@@ -15,20 +16,20 @@ import com.logops.logservice.domain.service.IncidentTicketProposalFactory;
 import java.time.Instant;
 import java.util.Optional;
 
-public class PrepareIncidentTicketUseCase {
-    private final BacklogTicketPublisher publisher;
-    private final IncidentTicketProposalRepository proposalRepository;
+public class PrepareIncidentTicketUseCase implements PrepareIncidentTicketPort {
+    private final BacklogTicketPublisherPort publisher;
+    private final IncidentTicketProposalRepositoryPort proposalRepository;
     private final IncidentTicketProposalFactory proposalFactory;
 
     public PrepareIncidentTicketUseCase(
-            BacklogTicketPublisher publisher,
-            IncidentTicketProposalRepository proposalRepository) {
+            BacklogTicketPublisherPort publisher,
+            IncidentTicketProposalRepositoryPort proposalRepository) {
         this(publisher, proposalRepository, new IncidentTicketProposalFactory());
     }
 
     PrepareIncidentTicketUseCase(
-            BacklogTicketPublisher publisher,
-            IncidentTicketProposalRepository proposalRepository,
+            BacklogTicketPublisherPort publisher,
+            IncidentTicketProposalRepositoryPort proposalRepository,
             IncidentTicketProposalFactory proposalFactory) {
         if (publisher == null) {
             throw new IllegalArgumentException("publisher is required");
@@ -44,6 +45,7 @@ public class PrepareIncidentTicketUseCase {
         this.proposalFactory = proposalFactory;
     }
 
+    @Override
     public TicketPreparationResult prepare(LogEvent event, LogAnalysis analysis) {
         if (event == null) {
             throw new IllegalArgumentException("event is required");
@@ -84,28 +86,5 @@ public class PrepareIncidentTicketUseCase {
         return TicketPreparationResult.published(
                 publishedProposal,
                 publication);
-    }
-
-    public record TicketPreparationResult(
-            TicketPreparationStatus status,
-            IncidentTicketProposal proposal,
-            TicketPublication publication) {
-
-        public static TicketPreparationResult rejected(TicketPreparationStatus status) {
-            return new TicketPreparationResult(status, null, null);
-        }
-
-        public static TicketPreparationResult alreadyPublished(
-                TicketPublication publication) {
-            return new TicketPreparationResult(
-                    TicketPreparationStatus.ALREADY_PUBLISHED, null, publication);
-        }
-
-        public static TicketPreparationResult published(
-                IncidentTicketProposal proposal,
-                TicketPublication publication) {
-            return new TicketPreparationResult(
-                    TicketPreparationStatus.PUBLISHED, proposal, publication);
-        }
     }
 }

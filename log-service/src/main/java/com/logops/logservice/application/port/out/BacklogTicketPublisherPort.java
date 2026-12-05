@@ -6,7 +6,7 @@ import com.logops.logservice.domain.model.TicketPublication;
 
 import java.util.Optional;
 
-public interface BacklogTicketPublisher {
+public interface BacklogTicketPublisherPort {
     Optional<TicketPublication> findPublished(LogEventId eventId);
 
     TicketPublication publish(IncidentTicketProposal proposal)

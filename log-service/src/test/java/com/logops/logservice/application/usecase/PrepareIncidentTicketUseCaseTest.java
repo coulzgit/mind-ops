@@ -1,7 +1,8 @@
 package com.logops.logservice.application.usecase;
 
-import com.logops.logservice.application.port.out.BacklogTicketPublisher;
-import com.logops.logservice.application.port.out.IncidentTicketProposalRepository;
+import com.logops.logservice.application.port.in.PrepareIncidentTicketPort;
+import com.logops.logservice.application.port.out.BacklogTicketPublisherPort;
+import com.logops.logservice.application.port.out.IncidentTicketProposalRepositoryPort;
 import com.logops.logservice.application.port.out.TicketPublicationException;
 import com.logops.logservice.domain.enums.IncidentFamily;
 import com.logops.logservice.domain.enums.IncidentSeverity;
@@ -38,17 +39,17 @@ import static org.mockito.Mockito.when;
 class PrepareIncidentTicketUseCaseTest {
 
     @Mock
-    private BacklogTicketPublisher publisher;
+    private BacklogTicketPublisherPort publisher;
 
     @Mock
-    private IncidentTicketProposalRepository proposalRepository;
+    private IncidentTicketProposalRepositoryPort proposalRepository;
 
     @Test
     void rejectsLowAndMediumSeverity() {
         LogEvent event = event();
         LogAnalysis low = analysis(event, IncidentSeverity.LOW);
 
-        PrepareIncidentTicketUseCase.TicketPreparationResult result =
+        PrepareIncidentTicketPort.TicketPreparationResult result =
                 useCase().prepare(event, low);
 
         assertEquals(TicketPreparationStatus.REJECTED_LOW_SEVERITY, result.status());
@@ -67,7 +68,7 @@ class PrepareIncidentTicketUseCaseTest {
         when(proposalRepository.save(org.mockito.ArgumentMatchers.any()))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        PrepareIncidentTicketUseCase.TicketPreparationResult result =
+        PrepareIncidentTicketPort.TicketPreparationResult result =
                 useCase().prepare(event, analysis);
 
         assertEquals(TicketPreparationStatus.PUBLISHED, result.status());
@@ -89,7 +90,7 @@ class PrepareIncidentTicketUseCaseTest {
         TicketPublication existing = new TicketPublication("TICKET-456");
         when(publisher.findPublished(event.id())).thenReturn(Optional.of(existing));
 
-        PrepareIncidentTicketUseCase.TicketPreparationResult result =
+        PrepareIncidentTicketPort.TicketPreparationResult result =
                 useCase().prepare(event, analysis);
 
         assertEquals(TicketPreparationStatus.ALREADY_PUBLISHED, result.status());
@@ -129,7 +130,7 @@ class PrepareIncidentTicketUseCaseTest {
                 () -> useCase().prepare(event, analysis));
     }
 
-    private PrepareIncidentTicketUseCase useCase() {
+    private PrepareIncidentTicketPort useCase() {
         return new PrepareIncidentTicketUseCase(publisher, proposalRepository);
     }
 

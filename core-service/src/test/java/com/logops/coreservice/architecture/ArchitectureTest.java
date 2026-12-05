@@ -1,6 +1,9 @@
 package com.logops.coreservice.architecture;
 
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
@@ -56,6 +59,68 @@ class ArchitectureTest {
 
         assertFalse(domainRule(root).evaluate(valid).hasViolation());
         assertFalse(applicationRule(root).evaluate(valid).hasViolation());
+    }
+
+    @Test
+    void logUseCasesImplementAnInboundPort() {
+        JavaClasses production = new ClassFileImporter()
+                .withImportOption(new ImportOption.DoNotIncludeTests())
+                .importPackages("com.logops.logservice");
+
+        inboundPortRule("com.logops.logservice").check(production);
+    }
+
+    @Test
+    void inboundPortRuleRejectsUseCasesWithoutAnInboundPort() {
+        String root = "com.logops.archfixtures";
+        JavaClasses fixtures = new ClassFileImporter().importPackages(root);
+        var violations = inboundPortRule(root).evaluate(fixtures);
+
+        assertTrue(violations.hasViolation());
+        assertTrue(violations.getFailureReport().toString().contains("MissingPortUseCase"));
+        assertTrue(violations.getFailureReport().toString().contains("WrongPortUseCase"));
+        assertFalse(violations.getFailureReport().toString().contains("ValidUseCase"));
+    }
+
+    @Test
+    void logOutboundPortsHaveThePortSuffix() {
+        JavaClasses production = new ClassFileImporter()
+                .withImportOption(new ImportOption.DoNotIncludeTests())
+                .importPackages("com.logops.logservice");
+
+        outboundPortNamingRule("com.logops.logservice").check(production);
+    }
+
+    @Test
+    void outboundPortNamingRuleRejectsInterfacesWithoutThePortSuffix() {
+        String root = "com.logops.archfixtures";
+        JavaClasses fixtures = new ClassFileImporter().importPackages(root);
+        var violations = outboundPortNamingRule(root).evaluate(fixtures);
+
+        assertTrue(violations.hasViolation());
+        assertTrue(violations.getFailureReport().toString().contains("MissingSuffix"));
+        assertFalse(violations.getFailureReport().toString().contains("ValidOutboundPort"));
+    }
+
+    private static ArchRule outboundPortNamingRule(String root) {
+        return classes().that().areInterfaces()
+                .and().resideInAPackage(root + ".application.port.out..")
+                .should().haveSimpleNameEndingWith("Port");
+    }
+
+    private static ArchRule inboundPortRule(String root) {
+        var inboundPort = new DescribedPredicate<JavaClass>("an inbound port") {
+            @Override
+            public boolean test(JavaClass type) {
+                return type.isInterface()
+                        && type.getPackageName().equals(root + ".application.port.in");
+            }
+        };
+        return classes().that().resideInAPackage(root + ".application.usecase..")
+                .and().areTopLevelClasses()
+                .and().areNotInterfaces()
+                .and().doNotHaveModifier(JavaModifier.ABSTRACT)
+                .should().implement(inboundPort);
     }
 
     private static ArchRule domainRule(String root) {

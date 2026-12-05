@@ -1,7 +1,8 @@
 package com.logops.logservice.infrastructure.web;
 
+import com.logops.logservice.application.port.in.IngestLogEventPort;
+import com.logops.logservice.application.port.out.LogEventRepositoryPort;
 import com.logops.logservice.application.usecase.IngestLogEventUseCase;
-import com.logops.logservice.application.port.out.LogEventRepository;
 import com.logops.logservice.infrastructure.collector.LogCollectorProperties;
 import com.logops.logservice.infrastructure.collector.LogEventMapper;
 import com.logops.logservice.infrastructure.collector.RawLogRecord;
@@ -16,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class LogIngestionControllerTest {
@@ -61,8 +63,19 @@ class LogIngestionControllerTest {
         assertTrue(response.getBody().error().contains("unavailable"));
     }
 
+    @Test
+    void delegatesToInboundPort() {
+        IngestLogEventPort port = Mockito.mock(IngestLogEventPort.class);
+        when(port.ingest(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        LogIngestionController controller = new LogIngestionController(
+                new LogCollectorProperties(), new LogEventMapper(), port);
+
+        assertEquals(HttpStatus.ACCEPTED, controller.collect(validRecord()).getStatusCode());
+        verify(port).ingest(any());
+    }
+
     private LogIngestionController controller(LogCollectorProperties properties) {
-        LogEventRepository repository = Mockito.mock(LogEventRepository.class);
+        LogEventRepositoryPort repository = Mockito.mock(LogEventRepositoryPort.class);
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         return new LogIngestionController(
                 properties,

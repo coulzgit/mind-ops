@@ -1,11 +1,12 @@
 package com.logops.logservice.infrastructure.persistence;
 
-import com.logops.logservice.application.port.out.BacklogTicketPublisher;
-import com.logops.logservice.application.port.out.IncidentTicketProposalRepository;
-import com.logops.logservice.application.port.out.LogAnalysisRepository;
-import com.logops.logservice.application.port.out.LogEventRepository;
-import com.logops.logservice.application.usecase.AnalyzeLogUseCase;
-import com.logops.logservice.application.usecase.IngestLogEventUseCase;
+import com.logops.logservice.application.port.in.AnalyzeLogPort;
+import com.logops.logservice.application.port.in.IngestLogEventPort;
+import com.logops.logservice.application.port.in.PrepareIncidentTicketPort;
+import com.logops.logservice.application.port.out.BacklogTicketPublisherPort;
+import com.logops.logservice.application.port.out.IncidentTicketProposalRepositoryPort;
+import com.logops.logservice.application.port.out.LogAnalysisRepositoryPort;
+import com.logops.logservice.application.port.out.LogEventRepositoryPort;
 import com.logops.logservice.application.usecase.PrepareIncidentTicketUseCase;
 import com.logops.logservice.domain.enums.LogLevel;
 import com.logops.logservice.domain.enums.TicketPreparationStatus;
@@ -61,19 +62,19 @@ class PostgresPersistenceIntegrationTest {
     }
 
     @Autowired
-    private LogEventRepository logEventRepository;
+    private LogEventRepositoryPort logEventRepository;
 
     @Autowired
-    private LogAnalysisRepository logAnalysisRepository;
+    private LogAnalysisRepositoryPort logAnalysisRepository;
 
     @Autowired
-    private IncidentTicketProposalRepository proposalRepository;
+    private IncidentTicketProposalRepositoryPort proposalRepository;
 
     @Autowired
-    private IngestLogEventUseCase ingestLogEvent;
+    private IngestLogEventPort ingestLogEvent;
 
     @Autowired
-    private AnalyzeLogUseCase analyzeLog;
+    private AnalyzeLogPort analyzeLog;
 
     @Test
     void migrationsRestoreEventAnalysisAndProposalLinks() {
@@ -83,7 +84,7 @@ class PostgresPersistenceIntegrationTest {
 
         LogAnalysis analysis = analyzeLog.analyze(event);
 
-        BacklogTicketPublisher publisher = new BacklogTicketPublisher() {
+        BacklogTicketPublisherPort publisher = new BacklogTicketPublisherPort() {
             @Override
             public Optional<TicketPublication> findPublished(LogEventId eventId) {
                 return Optional.empty();
@@ -94,9 +95,10 @@ class PostgresPersistenceIntegrationTest {
                 return new TicketPublication("TEST-123");
             }
         };
-        PrepareIncidentTicketUseCase.TicketPreparationResult ticketResult =
-                new PrepareIncidentTicketUseCase(publisher, proposalRepository)
-                        .prepare(event, analysis);
+        PrepareIncidentTicketPort prepareTicket =
+                new PrepareIncidentTicketUseCase(publisher, proposalRepository);
+        PrepareIncidentTicketPort.TicketPreparationResult ticketResult =
+                prepareTicket.prepare(event, analysis);
         assertEquals(TicketPreparationStatus.PUBLISHED, ticketResult.status());
         IncidentTicketProposal proposal = ticketResult.proposal();
 

@@ -6,7 +6,7 @@ import com.logops.logservice.domain.model.LogEventId;
 
 import java.util.Optional;
 
-public interface IncidentTicketProposalRepository {
+public interface IncidentTicketProposalRepositoryPort {
     IncidentTicketProposal save(IncidentTicketProposal proposal);
 
     Optional<IncidentTicketProposal> findById(IncidentTicketProposalId proposalId);

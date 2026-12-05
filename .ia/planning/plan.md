@@ -85,7 +85,7 @@ Les dependances vont uniquement des couches externes vers les couches internes. 
 Les adaptateurs Jira et MCP Server restent en infrastructure:
 
 - `domain`: aucune dependance a Jira, MCP, HTTP ou SDK tiers.
-- `application`: ports `BacklogTicketPublisher`, `McpToolGateway` et cas d'utilisation d'execution autorisee.
+- `application`: ports `BacklogTicketPublisherPort`, `McpToolGateway` et cas d'utilisation d'execution autorisee.
 - `infrastructure`: adaptation REST Jira, adaptateur MCP Server, mapping des erreurs, retries, timeouts et credentials.
 - `ai/copilot/mcp/`: descriptions techniques de serveurs MCP, configuration et allowlists hors du code source.
 - `integration/jira/`: documentation de mapping, schemas Jira et configurations non secretes.
@@ -110,7 +110,7 @@ Les adaptateurs Jira et MCP Server restent en infrastructure:
 - Creer un ticket backlog avec identifiant, resume, evidence, severite, recommandation et statut.
 - Exposer des ports pour la persistence, la classification, le publisher de tickets et les sources de logs.
 - Tester les regles metier sans Spring, puis tester les adaptateurs avec des tests d'integration.
-- Publier les tickets via un port `BacklogTicketPublisher`, avec un adaptateur Jira comme implementation initiale.
+- Publier les tickets via un port `BacklogTicketPublisherPort`, avec un adaptateur Jira comme implementation initiale.
 - Utiliser Jira comme systeme back log humain; l'IA ne doit pas modifier arbitrairement les statuts, priorites ou transitions sensibles sans validation.
 
 ### Phase 2 bis - Serveur MCP

@@ -1,11 +1,11 @@
 # Analyse déterministe des événements de log
 
 Le module `AnalyzeLogUseCase` orchestre l'analyse d'un `LogEvent`. Il dépend du
-port `LogClassifier`, qui reste indépendant du fournisseur de classification.
+port `LogClassifierPort`, qui reste indépendant du fournisseur de classification.
 
 ## Contrat
 
-`LogClassifier.classify(LogEvent)` retourne un `LogAnalysis` contenant :
+`LogClassifierPort.classify(LogEvent)` retourne un `LogAnalysis` contenant :
 
 - l'identifiant du log source ;
 - son niveau ;

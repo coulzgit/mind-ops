@@ -1,6 +1,6 @@
 package com.logops.logservice.infrastructure.persistence.adapter;
 
-import com.logops.logservice.application.port.out.LogEventRepository;
+import com.logops.logservice.application.port.out.LogEventRepositoryPort;
 import com.logops.logservice.domain.model.LogEvent;
 import com.logops.logservice.domain.model.LogEventId;
 import com.logops.logservice.infrastructure.persistence.mapper.PersistenceMapper;
@@ -10,7 +10,7 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 @Repository
-public class JpaLogEventRepository implements LogEventRepository {
+public class JpaLogEventRepository implements LogEventRepositoryPort {
     private final SpringDataLogEventRepository repository;
 
     public JpaLogEventRepository(SpringDataLogEventRepository repository) {
