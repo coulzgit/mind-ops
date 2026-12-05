@@ -20,6 +20,8 @@ class ConfigurationProfilesTest {
     void devProfileLoadsItsDataSource() {
         try (ConfigurableApplicationContext context = runWithProfile("dev", Map.of())) {
             assertEquals("jdbc:h2:mem:mindops-dev", context.getEnvironment().getProperty("spring.datasource.url"));
+            assertEquals("true", context.getEnvironment().getProperty("springdoc.api-docs.enabled"));
+            assertEquals("true", context.getEnvironment().getProperty("springdoc.swagger-ui.enabled"));
         }
     }
 
@@ -27,6 +29,8 @@ class ConfigurationProfilesTest {
     void testProfileLoadsItsDataSource() {
         try (ConfigurableApplicationContext context = runWithProfile("test", Map.of())) {
             assertTrue(context.getEnvironment().getProperty("spring.datasource.url").startsWith("jdbc:h2:mem:mindops-test-"));
+            assertEquals("false", context.getEnvironment().getProperty("springdoc.api-docs.enabled"));
+            assertEquals("false", context.getEnvironment().getProperty("springdoc.swagger-ui.enabled"));
         }
     }
 
@@ -45,6 +49,20 @@ class ConfigurationProfilesTest {
                     context.getEnvironment().getProperty("spring.flyway.url"));
             assertEquals("flyway", context.getEnvironment().getProperty("spring.flyway.user"));
             assertEquals("migration-only", context.getEnvironment().getProperty("spring.flyway.password"));
+            assertEquals("false", context.getEnvironment().getProperty("springdoc.api-docs.enabled"));
+            assertEquals("false", context.getEnvironment().getProperty("springdoc.swagger-ui.enabled"));
+        }
+    }
+
+    @Test
+    void apiDocumentationCanBeExplicitlyEnabledOrDisabled() {
+        for (String profile : new String[] {"dev", "test"}) {
+            String enabled = profile.equals("dev") ? "false" : "true";
+            try (ConfigurableApplicationContext context =
+                         runWithProfile(profile, Map.of("MINDOPS_API_DOCS_ENABLED", enabled))) {
+                assertEquals(enabled, context.getEnvironment().getProperty("springdoc.api-docs.enabled"));
+                assertEquals(enabled, context.getEnvironment().getProperty("springdoc.swagger-ui.enabled"));
+            }
         }
     }
 

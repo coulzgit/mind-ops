@@ -3,3 +3,9 @@ spring:
     url: jdbc:h2:mem:mindops-dev
     username: sa
     password: ""
+
+springdoc:
+  api-docs:
+    enabled: ${MINDOPS_API_DOCS_ENABLED:true}
+  swagger-ui:
+    enabled: ${MINDOPS_API_DOCS_ENABLED:true}
