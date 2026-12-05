@@ -35,6 +35,8 @@ jobs:
       MINDOPS_TEST_POSTGRES_URL: jdbc:postgresql://localhost:5432/mindops_test
       MINDOPS_TEST_POSTGRES_USERNAME: mindops_test
       MINDOPS_TEST_POSTGRES_PASSWORD: mindops_test
+      MINDOPS_TEST_POSTGRES_FLYWAY_USERNAME: mindops_test
+      MINDOPS_TEST_POSTGRES_FLYWAY_PASSWORD: mindops_test
 
     steps:
       - name: Checkout repository

@@ -42,6 +42,8 @@ externes et ne sont pas committées.
 ## Tests PostgreSQL
 
 Le test `PostgresPersistenceIntegrationTest` exécute les migrations et écritures
-sur PostgreSQL 16. La CI fournit un service PostgreSQL dédié. En local, définir
-`MINDOPS_TEST_POSTGRES_URL`, `MINDOPS_TEST_POSTGRES_USERNAME` et
-`MINDOPS_TEST_POSTGRES_PASSWORD` ; sans URL, le test est ignoré.
+sur PostgreSQL 16. La CI fournit un service PostgreSQL dédié. En local,
+`docker-compose.yml` démarre PostgreSQL pour l'application avec des rôles runtime
+et Flyway séparés ; le README documente son démarrage et l'exécution de
+`core-service`. Les tests d'intégration locaux utilisent les variables
+`MINDOPS_TEST_POSTGRES_*` et nécessitent une base de test distincte.

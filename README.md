@@ -12,7 +12,7 @@ Plateform IT - Monitoring Logs App.
 
 * JDK 21 ; `JAVA_HOME` doit pointer vers ce JDK (et non vers un JRE ou un autre JDK).
 * Accès à Maven Central au premier lancement pour télécharger Maven 3.9.0 et les dépendances ; le Maven Wrapper est fourni.
-* Docker Compose sera nécessaire pour l'environnement local lorsqu'il sera configuré.
+* Docker Desktop avec Docker Compose v2 pour lancer PostgreSQL en local.
 
 Sous PowerShell, si `JAVA_HOME` pointe vers un autre JDK, le définir pour la
 session courante avant d'utiliser le wrapper :
@@ -85,3 +85,60 @@ tests `*IT` via Failsafe pendant `verify`. Depuis la racine :
 ```
 
 Sous Unix : `./mvnw -Pint verify`. Un simple `test` n'exécute pas Failsafe.
+
+## Lancer l'application en local avec Docker Desktop
+
+`docker-compose.yml` démarre PostgreSQL 16 et crée deux rôles séparés : un rôle
+runtime pour l'application et un rôle de migration Flyway. Le port est limité à
+`127.0.0.1`. Depuis PowerShell, à la racine du dépôt :
+
+```powershell
+$env:MINDOPS_DB_URL = "jdbc:postgresql://localhost:5434/mindops"
+$env:MINDOPS_DB_USERNAME = "mindops_app"
+$env:MINDOPS_DB_PASSWORD = "mindops-app-local"
+$env:MINDOPS_FLYWAY_USERNAME = "mindops_migrator"
+$env:MINDOPS_FLYWAY_PASSWORD = "mindops-migrator-local"
+$env:MINDOPS_TEST_POSTGRES_URL = "jdbc:postgresql://localhost:5434/mindops_test"
+$env:MINDOPS_TEST_POSTGRES_USERNAME = "mindops_app"
+$env:MINDOPS_TEST_POSTGRES_PASSWORD = "mindops-app-local"
+$env:MINDOPS_TEST_POSTGRES_FLYWAY_USERNAME = "mindops_migrator"
+$env:MINDOPS_TEST_POSTGRES_FLYWAY_PASSWORD = "mindops-migrator-local"
+$env:SPRING_PROFILES_ACTIVE = "prod"
+docker compose up -d --wait
+.\mvnw.cmd -pl core-service -am install
+.\mvnw.cmd -pl core-service spring-boot:run
+```
+
+La première commande Maven installe les modules du réacteur dans le dépôt Maven
+local ; la seconde cible le module `core-service` pour lancer l'application,
+connectée à PostgreSQL dans Docker. Le profil `prod` est utilisé ici uniquement
+pour activer PostgreSQL et Flyway ; les valeurs par défaut Compose sont réservées
+à un environnement local et ne doivent jamais être réutilisées en production.
+Lancer ensuite les tests PostgreSQL avec :
+
+```powershell
+.\mvnw.cmd -pl log-service -Dtest=PostgresPersistenceIntegrationTest test
+```
+
+Le service crée une base `mindops_test` distincte avec les mêmes rôles à moindre
+privilège. Le volume nommé conserve les deux bases après l'arrêt des conteneurs.
+Pour arrêter PostgreSQL sans supprimer les données :
+
+```powershell
+docker compose down
+```
+
+Pour arrêter la base et supprimer ses données locales :
+
+```powershell
+docker compose down -v
+```
+
+Le port hôte par défaut est `5434`. La variable `MINDOPS_DB_PORT` permet de
+choisir un autre port ; adapter alors les URL JDBC ci-dessus. Les variables
+`MINDOPS_POSTGRES_ADMIN_PASSWORD`, `MINDOPS_DB_USERNAME`,
+`MINDOPS_DB_PASSWORD`, `MINDOPS_FLYWAY_USERNAME` et
+`MINDOPS_FLYWAY_PASSWORD` permettent de personnaliser les identifiants locaux.
+Les rôles ne sont créés qu'à l'initialisation du volume ; après un changement
+d'identifiants, supprimer ce volume avec `docker compose down -v` avant de
+redémarrer.

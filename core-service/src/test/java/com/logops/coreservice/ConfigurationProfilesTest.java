@@ -37,7 +37,8 @@ class ConfigurationProfilesTest {
                 "MINDOPS_DB_USERNAME", "sa",
                 "MINDOPS_DB_PASSWORD", "test-only",
                 "MINDOPS_FLYWAY_USERNAME", "flyway",
-                "MINDOPS_FLYWAY_PASSWORD", "migration-only"))) {
+                "MINDOPS_FLYWAY_PASSWORD", "migration-only",
+                "spring.flyway.enabled", "false"))) {
             assertEquals("jdbc:h2:mem:mindops-prod-test", context.getEnvironment().getProperty("spring.datasource.url"));
             assertEquals("none", context.getEnvironment().getProperty("spring.jpa.hibernate.ddl-auto"));
             assertEquals("jdbc:h2:mem:mindops-prod-test",

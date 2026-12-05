@@ -55,3 +55,6 @@
 - Utiliser Java 21 et le Maven Wrapper du dépôt pour le backend ; privilégier les tests ciblés, puis les vérifications plus larges lorsque le changement le justifie. Sous Windows : `.\mvnw.cmd test` ; sous Unix : `./mvnw test`. Les builds et dépendances restent à vérifier, pas à supposer fonctionnels.
 - Tester le domaine et les cas d'utilisation sans infrastructure, notamment avec Mockito pour les ports ; couvrir les adaptateurs et les contrats externes concernés. Utiliser PostgreSQL/Testcontainers, les tests frontend, Docker ou les évaluations RAG lorsqu'ils existent et sont pertinents.
 - Documenter les commandes réellement exécutées et leurs résultats dans la PR ou le compte rendu. Ne jamais masquer un échec, un test non exécuté ou un service indisponible.
+
+## Execution
+La classe principale se trouve dans le module `core-service` ; cible `core-service` pour spring-boot:run.
