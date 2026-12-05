@@ -1,10 +1,12 @@
 package com.logops.logservice.infrastructure.web;
 
 import com.logops.logservice.application.usecase.IngestLogEventUseCase;
+import com.logops.logservice.application.port.out.LogEventRepository;
 import com.logops.logservice.infrastructure.collector.LogCollectorProperties;
 import com.logops.logservice.infrastructure.collector.LogEventMapper;
 import com.logops.logservice.infrastructure.collector.RawLogRecord;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -13,6 +15,8 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
 class LogIngestionControllerTest {
 
@@ -58,10 +62,12 @@ class LogIngestionControllerTest {
     }
 
     private LogIngestionController controller(LogCollectorProperties properties) {
+        LogEventRepository repository = Mockito.mock(LogEventRepository.class);
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         return new LogIngestionController(
                 properties,
                 new LogEventMapper(),
-                new IngestLogEventUseCase());
+                new IngestLogEventUseCase(repository));
     }
 
     private RawLogRecord validRecord() {

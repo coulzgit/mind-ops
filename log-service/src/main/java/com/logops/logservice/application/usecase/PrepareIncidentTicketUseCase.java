@@ -1,6 +1,8 @@
 package com.logops.logservice.application.usecase;
 
 import com.logops.logservice.application.port.out.BacklogTicketPublisher;
+import com.logops.logservice.application.port.out.IncidentTicketProposalRepository;
+import com.logops.logservice.application.port.out.TicketPublicationException;
 import com.logops.logservice.domain.enums.IncidentSeverity;
 import com.logops.logservice.domain.enums.TicketPreparationStatus;
 import com.logops.logservice.domain.enums.TicketProposalStatus;
@@ -15,22 +17,30 @@ import java.util.Optional;
 
 public class PrepareIncidentTicketUseCase {
     private final BacklogTicketPublisher publisher;
+    private final IncidentTicketProposalRepository proposalRepository;
     private final IncidentTicketProposalFactory proposalFactory;
 
-    public PrepareIncidentTicketUseCase(BacklogTicketPublisher publisher) {
-        this(publisher, new IncidentTicketProposalFactory());
+    public PrepareIncidentTicketUseCase(
+            BacklogTicketPublisher publisher,
+            IncidentTicketProposalRepository proposalRepository) {
+        this(publisher, proposalRepository, new IncidentTicketProposalFactory());
     }
 
     PrepareIncidentTicketUseCase(
             BacklogTicketPublisher publisher,
+            IncidentTicketProposalRepository proposalRepository,
             IncidentTicketProposalFactory proposalFactory) {
         if (publisher == null) {
             throw new IllegalArgumentException("publisher is required");
+        }
+        if (proposalRepository == null) {
+            throw new IllegalArgumentException("proposalRepository is required");
         }
         if (proposalFactory == null) {
             throw new IllegalArgumentException("proposalFactory is required");
         }
         this.publisher = publisher;
+        this.proposalRepository = proposalRepository;
         this.proposalFactory = proposalFactory;
     }
 
@@ -55,11 +65,24 @@ public class PrepareIncidentTicketUseCase {
             return TicketPreparationResult.alreadyPublished(existing.orElseThrow());
         }
 
-        IncidentTicketProposal proposal =
-                proposalFactory.create(event, analysis, Instant.now());
-        TicketPublication publication = publisher.publish(proposal);
+        IncidentTicketProposal proposal = proposalRepository.findByEventId(event.id())
+                .orElseGet(() -> proposalFactory.create(event, analysis, Instant.now()))
+                .withStatus(TicketProposalStatus.PROPOSED);
+        proposalRepository.save(proposal);
+
+        TicketPublication publication;
+        try {
+            publication = publisher.publish(proposal);
+        } catch (TicketPublicationException exception) {
+            proposalRepository.save(
+                    proposal.withStatus(TicketProposalStatus.PUBLICATION_FAILED));
+            throw exception;
+        }
+        IncidentTicketProposal publishedProposal =
+                proposal.withStatus(TicketProposalStatus.PUBLISHED);
+        proposalRepository.save(publishedProposal);
         return TicketPreparationResult.published(
-                proposal.withStatus(TicketProposalStatus.PUBLISHED),
+                publishedProposal,
                 publication);
     }
 
