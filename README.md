@@ -102,6 +102,35 @@ Ces endpoints ne sont pas authentifiés et Swagger UI permet d'envoyer des
 requêtes : ne les activer que dans un environnement de confiance, ou après
 mise en place de contrôles d'accès adaptés.
 
+## Sécurité de la future API de lecture des logs
+
+Les futures routes de lecture `/api/logs` et `/api/logs/**` exigent un JWT
+ou une clé interne, avec un périmètre d'accès. Les contrôleurs de lecture et
+le filtrage des résultats ne sont pas encore implémentés (T10). Cette
+configuration ne protège pas la collecte existante `POST /api/logs/collect`,
+ni les autres endpoints ; elle ne constitue pas une sécurité générale de
+l'application.
+
+Pour les JWT, configurer `MINDOPS_JWT_ISSUER`, `MINDOPS_JWT_AUDIENCE` et
+`MINDOPS_JWT_JWK_SET_URI` vers les clés du fournisseur de confiance. La
+signature, l'émetteur, l'audience, le sujet et l'expiration sont vérifiés ;
+`roles`, `environments` et `services` doivent être des tableaux de chaînes.
+Les rôles de lecture sont `MINDOPS_VIEWER`, `MINDOPS_OPERATOR` et
+`MINDOPS_ADMIN`.
+
+Pour les services internes, fournir `MINDOPS_INTERNAL_API_KEY` dans
+`X-Internal-Api-Key`, et configurer `MINDOPS_INTERNAL_ENVIRONMENTS` et
+`MINDOPS_INTERNAL_SERVICES` comme listes séparées par des virgules sans espaces.
+La clé possède l'identité `INTERNAL_SERVICE`, distincte des utilisateurs.
+L'absence de configuration refuse l'accès ; ne jamais versionner de clé réelle.
+Un JWT et une clé fournis ensemble sont refusés.
+
+Les périmètres exigent l'environnement **et** le service ; `*` ne donne
+accès à toutes les valeurs d'une dimension que s'il est explicitement
+configuré. Les contrôleurs T10 devront appliquer ce périmètre **avant**
+pagination et calcul des totaux, et pour chaque détail. Aucun rôle ne donne
+un accès global implicite.
+
 ## Lancer l'application en local avec Docker Desktop
 
 `docker-compose.yml` démarre PostgreSQL 16 et crée deux rôles séparés : un rôle
