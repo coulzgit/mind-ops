@@ -63,7 +63,9 @@ class LogReadSecurityTest {
     void rejectsMissingRolesAndUnconfiguredScopes() throws Exception {
         assertEquals(403, get("/api/logs", jwt("OTHER", List.of("dev"), List.of("api")), null));
         assertEquals(403, get("/api/logs", jwt("MINDOPS_VIEWER", List.of(), List.of("api")), null));
+        assertEquals(403, get("/api/logs", jwt("MINDOPS_VIEWER", List.of("dev"), List.of()), null));
         assertEquals(404, get("/api/logs", jwt("MINDOPS_VIEWER", List.of("prod"), List.of("api")), null));
+        assertEquals(404, get("/api/logs", jwt("MINDOPS_VIEWER", List.of("dev"), List.of("other")), null));
     }
 
     @Test
@@ -74,6 +76,17 @@ class LogReadSecurityTest {
         assertEquals(401, get("/api/logs", null, null));
         assertEquals(401, get("/api/logs", jwt("MINDOPS_VIEWER", List.of("dev"), List.of("api")),
                 "synthetic-test-key"));
+    }
+
+    @Test
+    void protectedPathsAndMethodsCannotBypassAuthentication() throws Exception {
+        assertEquals(401, request("GET", "/api/logs/other", null, null));
+        assertEquals(401, request("HEAD", "/api/logs", null, null));
+        assertEquals(401, request("GET", "/api/logs/", null, null));
+        assertEquals(401, request("GET", "/api/logs/other/nested", null, null));
+        assertEquals(403, request("POST", "/api/logs", null, "synthetic-test-key"));
+        assertEquals(403, request("DELETE", "/api/logs/other", null, "synthetic-test-key"));
+        assertEquals(401, request("GET", "/api/logs", "malformed", null));
     }
 
     @Test
@@ -96,10 +109,17 @@ class LogReadSecurityTest {
                 .claim("roles", "MINDOPS_VIEWER").build(), KEYS), null));
         assertEquals(403, get("/api/logs", sign(claims("MINDOPS_VIEWER", List.of("dev"), List.of("api"))
                 .claim("environments", "dev").build(), KEYS), null));
+        assertEquals(403, get("/api/logs", sign(claims("MINDOPS_VIEWER", List.of("dev"), List.of("api"))
+                .claim("services", List.of("api", " ")).build(), KEYS), null));
     }
 
     private int get(String path, String token, String key) throws Exception {
-        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).GET();
+        return request("GET", path, token, key);
+    }
+
+    private int request(String method, String path, String token, String key) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .method(method, HttpRequest.BodyPublishers.noBody());
         if (token != null) {
             request.header("Authorization", "Bearer " + token);
         }
