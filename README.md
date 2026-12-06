@@ -102,17 +102,16 @@ Ces endpoints ne sont pas authentifiés et Swagger UI permet d'envoyer des
 requêtes : ne les activer que dans un environnement de confiance, ou après
 mise en place de contrôles d'accès adaptés.
 
-## Sécurité de la future API de lecture des logs
+## API de lecture des logs
 
-Les futures routes de lecture `/api/logs` et `/api/logs/**` exigent un JWT
-ou une clé interne, avec un périmètre d'accès. Les contrôleurs de lecture et
-le filtrage des résultats ne sont pas encore implémentés (T10). Cette
-configuration ne protège pas la collecte existante `POST /api/logs/collect`,
+Les routes de lecture exigent un JWT ou une clé interne, avec un périmètre
+d'accès. Cette configuration ne protège pas la collecte existante `POST /api/logs/collect`,
 ni les autres endpoints ; elle ne constitue pas une sécurité générale de
 l'application.
 
 Pour les JWT, configurer `MINDOPS_JWT_ISSUER`, `MINDOPS_JWT_AUDIENCE` et
-`MINDOPS_JWT_JWK_SET_URI` vers les clés du fournisseur de confiance. La
+`MINDOPS_JWT_JWK_SET_URI` vers les clés du fournisseur de confiance. L'URL
+JWKS doit utiliser HTTPS ; les redirections ne sont pas suivies. La
 signature, l'émetteur, l'audience, le sujet et l'expiration sont vérifiés ;
 `roles`, `environments` et `services` doivent être des tableaux de chaînes.
 Les rôles de lecture sont `MINDOPS_VIEWER`, `MINDOPS_OPERATOR` et
@@ -127,9 +126,24 @@ Un JWT et une clé fournis ensemble sont refusés.
 
 Les périmètres exigent l'environnement **et** le service ; `*` ne donne
 accès à toutes les valeurs d'une dimension que s'il est explicitement
-configuré. Les contrôleurs T10 devront appliquer ce périmètre **avant**
-pagination et calcul des totaux, et pour chaque détail. Aucun rôle ne donne
-un accès global implicite.
+configuré. Le filtrage est effectué avant pagination et calcul du total,
+ainsi que pour chaque détail. Aucun rôle ne donne un accès global implicite.
+
+- `GET /api/logs?page=0&size=20` retourne `items`, `page`, `size` et
+  `totalElements`. La page commence à zéro ; la taille est comprise entre 1 et
+  100, avec un décalage maximal de 2 147 483 647. Tri par date décroissante
+  puis identifiant croissant.
+- `GET /api/logs/{id}` retourne `event`, `analysis` et `proposal` ; ces deux
+  derniers champs sont `null` en l'absence de données associées.
+
+Les événements ne contiennent que `id`, `occurredAt` et `level`. L'analyse
+contient `level`, `family` et `severity` ; la proposition contient `id`,
+`createdAt`, `family`, `severity` et `status`. Les champs libres, métadonnées,
+identifiants de corrélation, source, environnement et service ne sont pas
+exposés. Les paramètres ou UUID invalides retournent 400, une authentification
+absente ou invalide 401, un accès sans permission 403, et un détail inconnu ou
+hors périmètre 404. Exiger TLS pour les appels clients afin de protéger les
+JWT et clés internes en transit.
 
 ## Lancer l'application en local avec Docker Desktop
 

@@ -43,6 +43,19 @@ class OpenApiEnabledTest {
     }
 
     @Test
+    void documentsReadOperationsAndBothAuthenticationMethods() throws Exception {
+        var document = mapper.readTree(get("/v3/api-docs").body());
+        var list = document.path("paths").path("/api/logs").path("get");
+        var detail = document.path("paths").path("/api/logs/{id}").path("get");
+        assertTrue(list.isObject());
+        assertTrue(detail.path("responses").has("404"));
+        assertEquals(2, list.path("security").size());
+        var schemes = document.path("components").path("securitySchemes");
+        assertEquals("bearer", schemes.path("bearerAuth").path("scheme").asString());
+        assertEquals("X-Internal-Api-Key", schemes.path("internalApiKey").path("name").asString());
+    }
+
+    @Test
     void documentedCollectionEndpointAcceptsValidAndRejectsInvalidInput() throws Exception {
         var accepted = post("""
                 {"source":"server","environment":"test","occurredAt":"2026-12-04T12:00:00Z",
