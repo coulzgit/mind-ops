@@ -53,10 +53,10 @@ class LogReadSecurityTest {
     @Test
     void permitsAuthorizedJwtRolesAndScopes() throws Exception {
         for (String role : List.of("MINDOPS_VIEWER", "MINDOPS_OPERATOR", "MINDOPS_ADMIN")) {
-            assertEquals(200, get("/api/logs", jwt(role, List.of("dev"), List.of("api")), null));
+            assertEquals(200, get("/api/logs/security-test", jwt(role, List.of("dev"), List.of("api")), null));
         }
-        assertEquals(200, get("/api/logs", jwt("MINDOPS_VIEWER", List.of("*"), List.of("api")), null));
-        assertEquals(404, get("/api/logs/other", jwt("MINDOPS_VIEWER", List.of("dev"), List.of("api")), null));
+        assertEquals(200, get("/api/logs/security-test", jwt("MINDOPS_VIEWER", List.of("*"), List.of("api")), null));
+        assertEquals(404, get("/api/logs/security-other", jwt("MINDOPS_VIEWER", List.of("dev"), List.of("api")), null));
     }
 
     @Test
@@ -64,14 +64,14 @@ class LogReadSecurityTest {
         assertEquals(403, get("/api/logs", jwt("OTHER", List.of("dev"), List.of("api")), null));
         assertEquals(403, get("/api/logs", jwt("MINDOPS_VIEWER", List.of(), List.of("api")), null));
         assertEquals(403, get("/api/logs", jwt("MINDOPS_VIEWER", List.of("dev"), List.of()), null));
-        assertEquals(404, get("/api/logs", jwt("MINDOPS_VIEWER", List.of("prod"), List.of("api")), null));
-        assertEquals(404, get("/api/logs", jwt("MINDOPS_VIEWER", List.of("dev"), List.of("other")), null));
+        assertEquals(404, get("/api/logs/security-test", jwt("MINDOPS_VIEWER", List.of("prod"), List.of("api")), null));
+        assertEquals(404, get("/api/logs/security-test", jwt("MINDOPS_VIEWER", List.of("dev"), List.of("other")), null));
     }
 
     @Test
     void authenticatesInternalIdentityAndRejectsConflictingCredentials() throws Exception {
-        assertEquals(200, get("/api/logs", null, "synthetic-test-key"));
-        assertEquals(404, get("/api/logs/other", null, "synthetic-test-key"));
+        assertEquals(200, get("/api/logs/security-test", null, "synthetic-test-key"));
+        assertEquals(404, get("/api/logs/security-other", null, "synthetic-test-key"));
         assertEquals(401, get("/api/logs", null, "invalid"));
         assertEquals(401, get("/api/logs", null, null));
         assertEquals(401, get("/api/logs", jwt("MINDOPS_VIEWER", List.of("dev"), List.of("api")),
@@ -173,12 +173,12 @@ class LogReadSecurityTest {
 
     @RestController
     static class TestController {
-        @GetMapping("/api/logs")
+        @GetMapping("/api/logs/security-test")
         String permitted(Authentication authentication) {
             return check(authentication, "dev", "api");
         }
 
-        @GetMapping("/api/logs/other")
+        @GetMapping("/api/logs/security-other")
         String forbidden(Authentication authentication) {
             return check(authentication, "prod", "api");
         }
