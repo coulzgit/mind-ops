@@ -7,7 +7,6 @@ import com.logops.logservice.application.model.LogReadModels.Page;
 import com.logops.logservice.application.model.LogReadModels.Proposal;
 import com.logops.logservice.application.model.LogReadModels.Scope;
 import com.logops.logservice.application.port.out.LogReadRepositoryPort;
-import com.logops.logservice.infrastructure.persistence.repository.LogReadDetailsJpaRepository;
 import com.logops.logservice.infrastructure.persistence.repository.LogReadJpaRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
@@ -20,11 +19,8 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class JpaLogReadRepository implements LogReadRepositoryPort {
     private final LogReadJpaRepository events;
-    private final LogReadDetailsJpaRepository details;
-
-    public JpaLogReadRepository(LogReadJpaRepository events, LogReadDetailsJpaRepository details) {
+    public JpaLogReadRepository(LogReadJpaRepository events) {
         this.events = events;
-        this.details = details;
     }
 
     @Override
@@ -39,11 +35,11 @@ public class JpaLogReadRepository implements LogReadRepositoryPort {
     public Optional<Detail> detail(Scope scope, UUID id) {
         return events.findAllowed(id, scope.environments().contains("*"), scope.environments(),
                 scope.services().contains("*"), scope.services()).map(view -> {
-                    var analysis = details.findAnalysis(id)
-                            .map(a -> new Analysis(a.getLevel(), a.getFamily(), a.getSeverity())).orElse(null);
-                    var proposal = details.findProposal(id)
-                            .map(p -> new Proposal(p.getId(), p.getCreatedAt(), p.getFamily(),
-                                    p.getSeverity(), p.getStatus())).orElse(null);
+                    var analysis = view.getAnalysisLevel() == null ? null : new Analysis(
+                            view.getAnalysisLevel(), view.getAnalysisFamily(), view.getAnalysisSeverity());
+                    var proposal = view.getProposalId() == null ? null : new Proposal(
+                            view.getProposalId(), view.getProposalCreatedAt(), view.getProposalFamily(),
+                            view.getProposalSeverity(), view.getProposalStatus());
                     return new Detail(event(view), analysis, proposal);
                 });
     }

@@ -132,7 +132,10 @@ ainsi que pour chaque détail. Aucun rôle ne donne un accès global implicite.
 - `GET /api/logs?page=0&size=20` retourne `items`, `page`, `size` et
   `totalElements`. La page commence à zéro ; la taille est comprise entre 1 et
   100, avec un décalage maximal de 2 147 483 647. Tri par date décroissante
-  puis identifiant croissant.
+  puis identifiant croissant. Les index de lecture sont installés par la
+  migration Flyway V2 ; les décalages élevés et le calcul du total restent
+  coûteux sur de grands volumes. Prévoir des limites de débit et des timeouts
+  au déploiement, et mesurer les plans et la charge avant exposition.
 - `GET /api/logs/{id}` retourne `event`, `analysis` et `proposal` ; ces deux
   derniers champs sont `null` en l'absence de données associées.
 
