@@ -32,6 +32,10 @@ propriété explicite et éviter de mélanger leurs noms avec ceux d'autres modu
 Les longueurs des colonnes textuelles et des enums sont déclarées dans les
 entités JPA en cohérence avec la migration.
 
+La migration `log-service/src/main/resources/db/migration/V3__ticket_publications.sql`
+crée `log_ticket_publications`, qui conserve les réservations de publication
+par fournisseur, destination et événement pour les adaptateurs de tickets.
+
 Une contrainte unique empêche deux propositions pour le même événement.
 
 ## Configuration

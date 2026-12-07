@@ -1,9 +1,10 @@
 package com.logops.logservice.infrastructure.jira;
 
+import com.logops.logservice.infrastructure.persistence.adapter.JpaTicketPublicationStore;
+import com.logops.logservice.infrastructure.persistence.repository.TicketPublicationJpaRepository;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.core.env.Environment;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import java.net.URI;
@@ -13,7 +14,7 @@ import java.util.Map;
 public final class JiraCloudFactory {
     private JiraCloudFactory() { }
 
-    public static JiraCloudPublisher create(Environment environment, JdbcTemplate jdbc,
+    public static JiraCloudPublisher create(Environment environment, TicketPublicationJpaRepository repository,
             PlatformTransactionManager transactions) {
         var fields = Binder.get(environment).bind("mindops.jira.custom-fields",
                 Bindable.mapOf(String.class, String.class)).orElse(Map.of());
@@ -28,7 +29,9 @@ public final class JiraCloudFactory {
                 approved(environment, "redaction"), fields);
         var credentials = new JiraCredentials(environment.getRequiredProperty("mindops.jira.email"),
                 environment.getRequiredProperty("mindops.jira.api-token"));
-        return new JiraCloudPublisher(settings, credentials, jdbc, transactions);
+        var store = new JpaTicketPublicationStore(repository, transactions, "jira",
+                settings.instance().getHost() + "/" + settings.project());
+        return new JiraCloudPublisher(settings, store, new JiraCloudHttpGateway(settings, credentials));
     }
 
     private static boolean approved(Environment environment, String name) {

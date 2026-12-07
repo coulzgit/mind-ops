@@ -80,6 +80,13 @@ class JiraCloudPublisherTest {
     }
 
     @Test
+    void requiresPublisherDependencies() {
+        assertThrows(NullPointerException.class, () -> new JiraCloudPublisher(null, store, gateway));
+        assertThrows(NullPointerException.class, () -> new JiraCloudPublisher(settings, null, gateway));
+        assertThrows(NullPointerException.class, () -> new JiraCloudPublisher(settings, store, null));
+    }
+
+    @Test
     void refusesUnapprovedPolicyMappingAndRedaction() {
         for (boolean[] flags : List.of(new boolean[] {false, true, true}, new boolean[] {true, false, true},
                 new boolean[] {true, true, false})) {
