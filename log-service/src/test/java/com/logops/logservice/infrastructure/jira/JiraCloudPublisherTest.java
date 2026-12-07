@@ -55,9 +55,32 @@ class JiraCloudPublisherTest {
 
     @Test
     void ineligibleSeverityFailsWithoutReservation() {
-        assertThrows(IllegalArgumentException.class,
-                () -> publisher.publish(proposal(event, IncidentSeverity.LOW)));
+        for (var severity : IncidentSeverity.values()) {
+            if (severity != IncidentSeverity.HIGH && severity != IncidentSeverity.CRITICAL) {
+                assertThrows(IllegalArgumentException.class,
+                        () -> publisher.publish(proposal(event, severity)));
+            }
+        }
         verifyNoInteractions(store, gateway);
+    }
+
+    @Test
+    void returnsExistingReferenceWithoutCallingJira() {
+        when(store.reserve(any(), any())).thenReturn(false);
+        when(store.find(event.value()))
+                .thenReturn(Optional.of(new TicketPublicationStore.Reservation("marker", "TEST-12")));
+        assertEquals("TEST-12", publisher.publish(proposal(event, IncidentSeverity.CRITICAL)).reference());
+        verifyNoInteractions(gateway);
+        verify(store, never()).complete(any(), any(), any());
+    }
+
+    @Test
+    void missingReservationAfterConflictFailsWithoutCallingJira() {
+        when(store.reserve(any(), any())).thenReturn(false);
+        when(store.find(event.value())).thenReturn(Optional.empty());
+        assertThrows(TicketPublicationException.class,
+                () -> publisher.publish(proposal(event, IncidentSeverity.HIGH)));
+        verifyNoInteractions(gateway);
     }
 
     @Test
