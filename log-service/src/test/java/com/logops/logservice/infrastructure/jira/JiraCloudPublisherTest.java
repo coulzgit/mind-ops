@@ -7,6 +7,7 @@ import com.logops.logservice.domain.enums.TicketProposalStatus;
 import com.logops.logservice.domain.model.IncidentTicketProposal;
 import com.logops.logservice.domain.model.IncidentTicketProposalId;
 import com.logops.logservice.domain.model.LogEventId;
+import com.logops.logservice.infrastructure.ticketpublication.TicketPublicationStore;
 import org.junit.jupiter.api.Test;
 
 import java.net.URI;
@@ -24,7 +25,7 @@ import static org.mockito.Mockito.*;
 
 class JiraCloudPublisherTest {
     private final JiraCloudSettings settings = settings();
-    private final JiraPublicationStore store = mock(JiraPublicationStore.class);
+    private final TicketPublicationStore store = mock(TicketPublicationStore.class);
     private final JiraGateway gateway = mock(JiraGateway.class);
     private final JiraCloudPublisher publisher = new JiraCloudPublisher(settings, store, gateway);
     private final LogEventId event = LogEventId.newId();
@@ -62,7 +63,7 @@ class JiraCloudPublisherTest {
     @Test
     void uncertainOutcomeDoesNotCreateAgainUntilFound() {
         when(store.reserve(any(), any())).thenReturn(false);
-        when(store.find(event.value())).thenReturn(Optional.of(new JiraPublicationStore.Reservation("marker", null)));
+        when(store.find(event.value())).thenReturn(Optional.of(new TicketPublicationStore.Reservation("marker", null)));
         when(gateway.findByMarker("marker")).thenReturn(Optional.empty(), Optional.of("TEST-12"));
         assertThrows(TicketPublicationException.class, () -> publisher.publish(proposal(event, IncidentSeverity.HIGH)));
         assertEquals("TEST-12", publisher.publish(proposal(event, IncidentSeverity.HIGH)).reference());

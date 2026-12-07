@@ -5,6 +5,8 @@ import com.logops.logservice.application.port.out.TicketPublicationException;
 import com.logops.logservice.domain.model.IncidentTicketProposal;
 import com.logops.logservice.domain.model.LogEventId;
 import com.logops.logservice.domain.model.TicketPublication;
+import com.logops.logservice.infrastructure.ticketpublication.PostgresTicketPublicationStore;
+import com.logops.logservice.infrastructure.ticketpublication.TicketPublicationStore;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 
@@ -12,17 +14,18 @@ import java.util.Optional;
 import java.util.UUID;
 
 public final class JiraCloudPublisher implements BacklogTicketPublisherPort {
-    private final JiraPublicationStore store;
+    private final TicketPublicationStore store;
     private final JiraGateway jira;
     private final JiraCloudSettings settings;
 
     public JiraCloudPublisher(JiraCloudSettings settings, JiraCredentials credentials,
             JdbcTemplate jdbc, PlatformTransactionManager transactions) {
-        this(settings, new PostgresJiraPublicationStore(jdbc, transactions, settings),
+        this(settings, new PostgresTicketPublicationStore(jdbc, transactions, "jira",
+                        settings.instance().getHost() + "/" + settings.project()),
                 new JiraCloudHttpGateway(settings, credentials));
     }
 
-    JiraCloudPublisher(JiraCloudSettings settings, JiraPublicationStore store, JiraGateway jira) {
+    JiraCloudPublisher(JiraCloudSettings settings, TicketPublicationStore store, JiraGateway jira) {
         this.settings = settings;
         this.store = store;
         this.jira = jira;
@@ -47,9 +50,9 @@ public final class JiraCloudPublisher implements BacklogTicketPublisherPort {
         return new TicketPublication(key);
     }
 
-    private TicketPublication resolve(LogEventId eventId, JiraPublicationStore.Reservation reservation) {
-        if (reservation.issueKey() != null) {
-            return new TicketPublication(reservation.issueKey());
+    private TicketPublication resolve(LogEventId eventId, TicketPublicationStore.Reservation reservation) {
+        if (reservation.externalReference() != null) {
+            return new TicketPublication(reservation.externalReference());
         }
         String key = jira.findByMarker(reservation.marker()).orElseThrow(
                 () -> new TicketPublicationException("Jira publication outcome remains uncertain"));

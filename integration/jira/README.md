@@ -46,8 +46,15 @@ et jetons réels ne doivent jamais être versionnés ou journalisés.
 
 ## Déduplication et reprise
 
-La migration Flyway `V3__jira_publication.sql` crée une réservation unique par
-instance, projet et événement. Tous les processus qui publient dans un même
+La migration Flyway `V3__ticket_publications.sql` crée la table commune
+`ticket_publications`. La réservation est
+unique par fournisseur, destination et événement. Pour Jira, le fournisseur
+est `jira` et la destination est le nom d'hôte normalisé suivi de `/` et de la
+clé du projet. Les autres adaptateurs devront définir une destination stable
+et non ambiguë ainsi que leur propre logique de réconciliation ; la table
+commune ne garantit pas les capacités de leurs API.
+
+Tous les processus qui publient dans un même
 périmètre doivent partager cette base PostgreSQL durable ; le `JdbcTemplate` et
 le gestionnaire de transaction fournis doivent utiliser la même source de
 données. La réservation et son label sont commis dans une transaction
