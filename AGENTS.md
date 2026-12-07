@@ -36,6 +36,8 @@
 
 ## Architecture et organisation
 
+- `core-service` est le point d'exécution et de composition : il assemble les modules et porte uniquement les configurations globales nécessaires, notamment la sécurité transversale. Ne pas y ajouter de contrôleurs, DTO, modèles métier ou applicatifs, ni de couche de présentation ; placer ces éléments et les cas d'utilisation dans le module fonctionnel concerné. Son orchestration se limite à l'assemblage des composants.
+- Cette règle est la cible pour les nouveaux changements. Si du code existant ou le plan versionné la contredit, signaler l'écart et traiter son déplacement dans une tâche dédiée ; ne pas prétendre que le dépôt est déjà conforme ni déplacer des composants hors périmètre.
 - Appliquer Clean Architecture et DDD : le domaine porte les règles métier et reste indépendant de Spring, JPA, HTTP, des SDK et des fournisseurs. L'application orchestre les cas d'utilisation à travers des ports ; les adaptateurs, la configuration et la présentation restent à l'extérieur.
 - Les dépendances de code pointent vers les couches internes. Mapper les DTO, entités de persistance et modèles externes aux frontières ; ne pas exposer ces types dans le domaine. Tester les règles de dépendance, par exemple avec ArchUnit lorsque celui-ci est en place.
 - Garder LogService, RAG et les intégrations dans leurs responsabilités propres. Prévoir AnalyzerEmail comme extension indépendante : son implémentation effective exige une tâche et un périmètre validés.

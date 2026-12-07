@@ -50,10 +50,8 @@ mind-ops/
     src/test/java/
   core-service/
     src/main/java/com/mindops/core/
-      domain/
-      application/
-      infrastructure/
-      presentation/
+      CoreServiceApplication.java
+      config/
     src/main/resources/
     src/test/java/
   rag-service/
@@ -79,6 +77,14 @@ Chaque module Java devra respecter strictement ces niveaux:
 - `application`: cas d'utilisation et orchestration; depend uniquement du domaine.
 - `infrastructure`: adaptateurs HTTP, JPA, collecte, messagerie, clients externes et configuration Spring.
 - `presentation`: controleurs REST, DTO HTTP et mappers.
+
+`core-service` est une exception de composition : point d'execution, assemblage
+des modules et configurations globales telles que la securite transversale.
+Il ne porte ni controleurs, DTO, modeles metier ou applicatifs, ni presentation
+ou cas d'utilisation fonctionnels. Ces composants restent dans le module
+fonctionnel concerne ; le RAG conserve ses ports et contrats dans son propre
+perimetre. Cette organisation est une cible : les ecarts existants sont a
+traiter dans des taches dediees, sans les declarer resolus ici.
 
 Les dependances vont uniquement des couches externes vers les couches internes. Aucun package `domain` ne doit importer Spring, JPA, PostgreSQL ou des clients GenAI. Les communications entre modules utilisent des ports, DTOs applicatifs ou evenements, pas des classes d'infrastructure.
 
@@ -124,7 +130,7 @@ Les adaptateurs Jira et MCP Server restent en infrastructure:
 
 ### Phase 3 - Core RAG
 
-- Centraliser les ports applicatifs du RAG et les contrats de recherche.
+- Definir les ports applicatifs du RAG et les contrats de recherche dans le module fonctionnel RAG, hors de `core-service`.
 - Indexer les documentations techniques, logs normalises, runbooks et tickets authorises.
 - Conserver les metadata, partitions, sources et dates d'indexation.
 - Recuperer uniquement les fragments pertinents et autorises pour le contexte GenAI.
