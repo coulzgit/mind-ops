@@ -156,6 +156,50 @@ class LogReadApiTest {
         assertEquals(403, get("/api/logs", jwt("MINDOPS_VIEWER", List.of("dev"), List.of()), null).statusCode());
     }
 
+    @Test
+    void intersectsMultipleValuesAndReturnsAnEmptyPageWhenNothingIsAllowed() throws Exception {
+        var allowed = get("/api/logs?size=2", jwt(List.of("dev", "prod"), List.of("api")), null);
+        assertEquals(200, allowed.statusCode());
+        var body = json.readTree(allowed.body());
+        assertEquals(3, body.path("totalElements").asInt());
+        assertEquals(2, body.path("items").size());
+        assertEquals(FORBIDDEN.toString(), body.path("items").get(0).path("id").asString());
+        assertEquals(FIRST.toString(), body.path("items").get(1).path("id").asString());
+        var next = get("/api/logs?page=1&size=2", jwt(List.of("dev", "prod"), List.of("api")), null);
+        assertEquals(200, next.statusCode());
+        assertEquals(SECOND.toString(), json.readTree(next.body()).path("items").get(0).path("id").asString());
+        var none = get("/api/logs", jwt(List.of("missing"), List.of("*")), null);
+        assertEquals(200, none.statusCode());
+        assertEquals(0, json.readTree(none.body()).path("totalElements").asInt());
+        assertEquals(0, json.readTree(none.body()).path("items").size());
+    }
+
+    @Test
+    void handlesPaginationBoundariesAndIndependentAssociatedRecords() throws Exception {
+        var minimum = get("/api/logs?size=1", null, "synthetic-test-key");
+        var maximum = get("/api/logs?size=100", null, "synthetic-test-key");
+        assertEquals(200, minimum.statusCode());
+        assertEquals(200, maximum.statusCode());
+        assertEquals(100, json.readTree(maximum.body()).path("size").asInt());
+        assertEquals(2, json.readTree(maximum.body()).path("items").size());
+
+        proposals.deleteAll();
+        var analysisOnly = get("/api/logs/" + FIRST, null, "synthetic-test-key");
+        assertEquals(200, analysisOnly.statusCode());
+        assertEquals("SECURITY", json.readTree(analysisOnly.body()).path("analysis").path("family").asString());
+        assertTrue(json.readTree(analysisOnly.body()).path("proposal").isNull());
+
+        analyses.deleteAll();
+        proposals.save(new IncidentTicketProposalEntity(PROPOSAL, FIRST, "SECRET_SUMMARY",
+                List.of("SECRET_EVIDENCE"), IncidentSeverity.HIGH, "SECRET_RECOMMENDATION",
+                IncidentFamily.SECURITY, TicketProposalStatus.PROPOSED, TIME));
+        var proposalOnly = get("/api/logs/" + FIRST, null, "synthetic-test-key");
+        assertEquals(200, proposalOnly.statusCode());
+        assertTrue(json.readTree(proposalOnly.body()).path("analysis").isNull());
+        assertEquals(PROPOSAL.toString(), json.readTree(proposalOnly.body()).path("proposal").path("id").asString());
+        assertFalse(proposalOnly.body().contains("SECRET_"));
+    }
+
     private LogEventEntity event(UUID id, String environment, String service, Instant time) {
         return new LogEventEntity(id, "SECRET_SOURCE", environment, time, LogLevel.ERROR, service,
                 "SECRET_CORRELATION", "SECRET_MESSAGE", "SECRET_STACK", Map.of("secret", "SECRET_METADATA"));
