@@ -1,7 +1,7 @@
 package com.logops.logservice.infrastructure.jira;
 
+import com.logops.logservice.infrastructure.persistence.repository.TicketPublicationJpaRepository;
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.transaction.PlatformTransactionManager;
 
@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 
 class JiraCloudFactoryTest {
-    private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
+    private final TicketPublicationJpaRepository repository = mock(TicketPublicationJpaRepository.class);
     private final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
 
     @Test
@@ -25,13 +25,13 @@ class JiraCloudFactoryTest {
                 .withProperty("mindops.jira.email", "synthetic@example.invalid")
                 .withProperty("mindops.jira.api-token", "synthetic-token")
                 .withProperty("mindops.jira.custom-fields[customfield_123]", "approved-static-value");
-        assertThrows(IllegalArgumentException.class, () -> JiraCloudFactory.create(env, jdbc, transactions));
+        assertThrows(IllegalArgumentException.class, () -> JiraCloudFactory.create(env, repository, transactions));
         env.setProperty("mindops.jira.policy-approved", "true");
         env.setProperty("mindops.jira.mapping-approved", "true");
         env.setProperty("mindops.jira.redaction-approved", "true");
-        assertNotNull(JiraCloudFactory.create(env, jdbc, transactions));
+        assertNotNull(JiraCloudFactory.create(env, repository, transactions));
         env.setProperty("mindops.jira.instance", "https://secret-token@[invalid");
-        var error = assertThrows(IllegalArgumentException.class, () -> JiraCloudFactory.create(env, jdbc, transactions));
+        var error = assertThrows(IllegalArgumentException.class, () -> JiraCloudFactory.create(env, repository, transactions));
         org.junit.jupiter.api.Assertions.assertFalse(error.toString().contains("secret-token"));
     }
 }

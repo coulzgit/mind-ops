@@ -3,17 +3,23 @@ package com.logops.logservice.infrastructure.jira;
 import com.logops.logservice.application.port.out.TicketPublicationException;
 import com.logops.logservice.domain.enums.IncidentSeverity;
 import com.logops.logservice.domain.model.LogEventId;
-import com.logops.logservice.infrastructure.ticketpublication.PostgresTicketPublicationStore;
+import com.logops.logservice.infrastructure.persistence.adapter.JpaTicketPublicationStore;
+import com.logops.logservice.infrastructure.persistence.repository.TicketPublicationJpaRepository;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.springframework.core.io.ClassPathResource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.jdbc.datasource.init.ScriptUtils;
+import org.springframework.mock.env.MockEnvironment;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.Optional;
@@ -30,35 +36,37 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfEnvironmentVariable(named = "MINDOPS_JIRA_TEST_POSTGRES_URL", matches = ".+")
+@SpringBootTest(classes = PostgresJiraPublicationTest.TestApplication.class,
+        webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class PostgresJiraPublicationTest {
+    @Autowired
     private JdbcTemplate jdbc;
-    private DataSourceTransactionManager transactions;
-    private PostgresTicketPublicationStore store;
+    @Autowired
+    private PlatformTransactionManager transactions;
+    @Autowired
+    private TicketPublicationJpaRepository repository;
+    private JpaTicketPublicationStore store;
     private final LogEventId event = LogEventId.newId();
     private final JiraCloudSettings settings = JiraCloudPublisherTest.settings();
 
+    @DynamicPropertySource
+    static void databaseProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", () -> System.getenv("MINDOPS_JIRA_TEST_POSTGRES_URL"));
+        registry.add("spring.datasource.username", () -> System.getenv("MINDOPS_JIRA_TEST_POSTGRES_USERNAME"));
+        registry.add("spring.datasource.password", () -> System.getenv("MINDOPS_JIRA_TEST_POSTGRES_PASSWORD"));
+        registry.add("spring.flyway.enabled", () -> "true");
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
+    }
+
     @BeforeEach
-    void setup() throws Exception {
-        var source = new DriverManagerDataSource(System.getenv("MINDOPS_JIRA_TEST_POSTGRES_URL"),
-                System.getenv("MINDOPS_JIRA_TEST_POSTGRES_USERNAME"),
-                System.getenv("MINDOPS_JIRA_TEST_POSTGRES_PASSWORD"));
-        jdbc = new JdbcTemplate(source);
-        transactions = new DataSourceTransactionManager(source);
-        if (Boolean.FALSE.equals(jdbc.queryForObject(
-                "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'ticket_publications')",
-                Boolean.class))) {
-            try (var connection = source.getConnection()) {
-                ScriptUtils.executeSqlScript(connection,
-                        new ClassPathResource("db/migration/V3__ticket_publications.sql"));
-            }
-        }
+    void setup() {
         store = jiraStore();
     }
 
     @AfterEach
     void cleanEvent() {
         if (jdbc != null) {
-            jdbc.update("DELETE FROM ticket_publications WHERE event_id = ?", event.value());
+            jdbc.update("DELETE FROM log_ticket_publications WHERE event_id = ?", event.value());
         }
     }
 
@@ -198,11 +206,11 @@ class PostgresJiraPublicationTest {
 
     @Test
     void isolatesReservationsByProviderAndDestination() {
-        var github = new PostgresTicketPublicationStore(jdbc, transactions, "github",
+        var github = new JpaTicketPublicationStore(repository, transactions, "github",
                 "synthetic.atlassian.net/TEST");
-        var anotherProject = new PostgresTicketPublicationStore(jdbc, transactions, "jira",
+        var anotherProject = new JpaTicketPublicationStore(repository, transactions, "jira",
                 "synthetic.atlassian.net/OTHER");
-        var trello = new PostgresTicketPublicationStore(jdbc, transactions, "trello", "board-1");
+        var trello = new JpaTicketPublicationStore(repository, transactions, "trello", "board-1");
         assertTrue(store.reserve(event.value(), marker()));
         assertFalse(store.reserve(event.value(), marker()));
         assertTrue(github.reserve(event.value(), marker()));
@@ -216,25 +224,63 @@ class PostgresJiraPublicationTest {
         assertNull(trello.find(event.value()).orElseThrow().externalReference());
         assertThrows(TicketPublicationException.class,
                 () -> store.complete(event.value(), original.marker(), "TEST-100"));
-        var publisher = new JiraCloudPublisher(settings,
-                new JiraCredentials("test@example.invalid", "synthetic"), jdbc, transactions);
+        var env = new MockEnvironment()
+                .withProperty("mindops.jira.instance", "https://synthetic.atlassian.net")
+                .withProperty("mindops.jira.project", "TEST")
+                .withProperty("mindops.jira.issue-type-id", "10000")
+                .withProperty("mindops.jira.high-priority-id", "10001")
+                .withProperty("mindops.jira.critical-priority-id", "10002")
+                .withProperty("mindops.jira.timeout", "PT2S")
+                .withProperty("mindops.jira.email", "test@example.invalid")
+                .withProperty("mindops.jira.api-token", "synthetic")
+                .withProperty("mindops.jira.policy-approved", "true")
+                .withProperty("mindops.jira.mapping-approved", "true")
+                .withProperty("mindops.jira.redaction-approved", "true");
+        var publisher = JiraCloudFactory.create(env, repository, transactions);
         assertEquals("TEST-99", publisher.findPublished(event).orElseThrow().reference());
     }
 
     @Test
     void rejectsInvalidScopes() {
         assertThrows(IllegalArgumentException.class,
-                () -> new PostgresTicketPublicationStore(jdbc, transactions, "", "destination"));
+                () -> new JpaTicketPublicationStore(repository, transactions, "", "destination"));
         assertThrows(IllegalArgumentException.class,
-                () -> new PostgresTicketPublicationStore(jdbc, transactions, "jira", " "));
+                () -> new JpaTicketPublicationStore(repository, transactions, "jira", " "));
     }
 
-    private PostgresTicketPublicationStore jiraStore() {
-        return new PostgresTicketPublicationStore(jdbc, transactions, "jira",
+    @Test
+    void simultaneousReservationsHaveOneWinner() throws Exception {
+        var ready = new CountDownLatch(2);
+        var start = new CountDownLatch(1);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            java.util.concurrent.Callable<Boolean> reserve = () -> {
+                ready.countDown();
+                if (!start.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("test timeout");
+                return jiraStore().reserve(event.value(), marker());
+            };
+            var first = pool.submit(reserve);
+            var second = pool.submit(reserve);
+            try {
+                assertTrue(ready.await(10, TimeUnit.SECONDS));
+            } finally {
+                start.countDown();
+            }
+            assertNotEquals(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS));
+            assertTrue(store.find(event.value()).isPresent());
+        }
+    }
+
+    private JpaTicketPublicationStore jiraStore() {
+        return new JpaTicketPublicationStore(repository, transactions, "jira",
                 settings.instance().getHost() + "/" + settings.project());
     }
 
     private static String marker() {
         return "mindops-" + java.util.UUID.randomUUID().toString().replace("-", "");
     }
+
+    @SpringBootApplication
+    @EntityScan(basePackages = "com.logops.logservice.infrastructure.persistence.entity")
+    @EnableJpaRepositories(basePackages = "com.logops.logservice.infrastructure.persistence.repository")
+    static class TestApplication { }
 }
