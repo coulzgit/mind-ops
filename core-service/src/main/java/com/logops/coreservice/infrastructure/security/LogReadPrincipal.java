@@ -1,8 +1,12 @@
 package com.logops.coreservice.infrastructure.security;
 
-import java.security.Principal;
+import com.logops.logservice.infrastructure.web.LogReadAccessPrincipal;
 
-public record LogReadPrincipal(String name, Kind kind, LogReadScope scope) implements Principal {
+import java.security.Principal;
+import java.util.Set;
+
+public record LogReadPrincipal(String name, Kind kind, LogReadScope scope)
+        implements Principal, LogReadAccessPrincipal {
     public enum Kind {
         USER, INTERNAL_SERVICE
     }
@@ -10,5 +14,15 @@ public record LogReadPrincipal(String name, Kind kind, LogReadScope scope) imple
     @Override
     public String getName() {
         return name;
+    }
+
+    @Override
+    public Set<String> environments() {
+        return scope.environments();
+    }
+
+    @Override
+    public Set<String> services() {
+        return scope.services();
     }
 }

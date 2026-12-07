@@ -1,8 +1,8 @@
-package com.logops.coreservice.presentation;
+package com.logops.logservice.infrastructure.web;
 
-import com.logops.coreservice.infrastructure.security.LogReadPrincipal;
 import com.logops.logservice.application.model.LogReadModels.Scope;
 import com.logops.logservice.application.port.in.ReadLogsPort;
+import com.logops.logservice.infrastructure.web.dto.LogReadResponses;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeIn;
@@ -74,11 +74,11 @@ public class LogReadController {
     }
 
     private Scope scope(Authentication authentication) {
-        if (authentication == null || !(authentication.getPrincipal() instanceof LogReadPrincipal principal)
-                || !principal.scope().isConfigured()) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof LogReadAccessPrincipal principal)
+                || principal.environments().isEmpty() || principal.services().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
-        return new Scope(principal.scope().environments(), principal.scope().services());
+        return new Scope(principal.environments(), principal.services());
     }
 
     private int number(String value, int defaultValue) {

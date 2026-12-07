@@ -1,4 +1,4 @@
-package com.logops.coreservice.presentation;
+package com.logops.logservice.infrastructure.web.dto;
 
 import com.logops.logservice.application.model.LogReadModels;
 import com.logops.logservice.domain.enums.IncidentFamily;
@@ -35,14 +35,14 @@ public final class LogReadResponses {
     }
 
     public record Detail(Event event, Analysis analysis, Proposal proposal) {
-        static Detail from(LogReadModels.Detail detail) {
+        public static Detail from(LogReadModels.Detail detail) {
             return new Detail(Event.from(detail.event()), Analysis.from(detail.analysis()),
                     Proposal.from(detail.proposal()));
         }
     }
 
     public record Page(List<Event> items, int page, int size, long totalElements) {
-        static Page from(LogReadModels.Page page) {
+        public static Page from(LogReadModels.Page page) {
             return new Page(page.items().stream().map(Event::from).toList(),
                     page.page(), page.size(), page.totalElements());
         }

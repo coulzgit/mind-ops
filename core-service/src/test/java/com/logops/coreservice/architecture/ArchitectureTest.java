@@ -8,8 +8,11 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
 import org.junit.jupiter.api.Test;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.RestController;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -92,6 +95,31 @@ class ArchitectureTest {
     }
 
     @Test
+    void coreIsCompositionOnlyAndLogServiceDoesNotDependOnIt() {
+        JavaClasses production = new ClassFileImporter()
+                .withImportOption(new ImportOption.DoNotIncludeTests())
+                .importPackages(MODULES);
+
+        corePackagesRule("com.logops.coreservice").check(production);
+        coreControllersRule("com.logops.coreservice").check(production);
+        moduleDependencyRule("com.logops.logservice", "com.logops.coreservice").check(production);
+    }
+
+    @Test
+    void compositionRulesRejectFunctionalPackagesControllersAndReverseDependencies() {
+        JavaClasses fixtures = new ClassFileImporter().importPackages("com.logops.archfixtures");
+
+        assertTrue(corePackagesRule("com.logops.archfixtures").evaluate(fixtures)
+                .getFailureReport().toString().contains("ApplicationLeak"));
+        String controllerReport = coreControllersRule("com.logops.archfixtures").evaluate(fixtures)
+                .getFailureReport().toString();
+        assertTrue(controllerReport.contains("FixtureController"));
+        assertTrue(controllerReport.contains("FixtureMvcController"));
+        assertTrue(moduleDependencyRule("com.logops.archfixtures", "com.logops.coreservice")
+                .evaluate(fixtures).getFailureReport().toString().contains("CoreDependencyLeak"));
+    }
+
+    @Test
     void outboundPortNamingRuleRejectsInterfacesWithoutThePortSuffix() {
         String root = "com.logops.archfixtures";
         JavaClasses fixtures = new ClassFileImporter().importPackages(root);
@@ -106,6 +134,22 @@ class ArchitectureTest {
         return classes().that().areInterfaces()
                 .and().resideInAPackage(root + ".application.port.out..")
                 .should().haveSimpleNameEndingWith("Port");
+    }
+
+    private static ArchRule corePackagesRule(String root) {
+        return noClasses().that().resideInAPackage(root + "..")
+                .should().resideInAnyPackage(root + ".domain..", root + ".application..", root + ".presentation..");
+    }
+
+    private static ArchRule coreControllersRule(String root) {
+        return noClasses().that().resideInAPackage(root + "..")
+                .should().beAnnotatedWith(Controller.class)
+                .orShould().beAnnotatedWith(RestController.class);
+    }
+
+    private static ArchRule moduleDependencyRule(String source, String target) {
+        return noClasses().that().resideInAPackage(source + "..")
+                .should().dependOnClassesThat().resideInAPackage(target + "..");
     }
 
     private static ArchRule inboundPortRule(String root) {
