@@ -9,7 +9,7 @@ Les prérequis identifiés sont des dépendances de réalisation, non un simple 
 | 1 — Socle | [T01 Maven](T01-maven.md), [T02 profils](T02-profils.md) |
 | 2 — Frontières | [T03 architecture](T03-architecture.md), [T04 extension email](T04-extension-email.md) |
 | 3 — LogService métier | [T05 modèle](T05-modele-logs.md), [T06 analyse](T06-analyse-logs.md), [T07 tickets](T07-tickets.md) |
-| 4 — Adaptateurs | [T08 collecte](T08-collecte.md), [T09 persistance](T09-persistance.md), [T10 API logs](T10-api-logs.md), [T11 Jira](T11-jira.md), [T29 orchestration](T29-orchestration.md) |
+| 4 — Adaptateurs | [T08 collecte](T08-collecte.md), [T09 persistance](T09-persistance.md), [T10 API logs](T10-api-logs.md), [T11 Jira](T11-jira.md), [T11.1 GitHub Issues](T11.1-github-issue.md), [T29 orchestration](T29-orchestration.md) |
 | 5 — RAG | [T12 décisions](T12-decisions-rag.md), [T13 ingestion](T13-ingestion-rag.md), [T14 index](T14-index-rag.md), [T15 recherche](T15-recherche-rag.md), [T16 génération](T16-generation-rag.md), [T17 évaluation](T17-evaluation-rag.md) |
 | 6 — MCP | [T18 socle](T18-socle-mcp.md), [T19 outils](T19-outils-mcp.md) |
 | 7 — Email | [T04 extension email](T04-extension-email.md) : architecture uniquement |
