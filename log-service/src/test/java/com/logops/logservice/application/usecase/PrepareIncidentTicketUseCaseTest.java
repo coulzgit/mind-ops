@@ -4,12 +4,14 @@ import com.logops.logservice.application.port.in.PrepareIncidentTicketPort;
 import com.logops.logservice.application.port.out.BacklogTicketPublisherPort;
 import com.logops.logservice.application.port.out.IncidentTicketProposalRepositoryPort;
 import com.logops.logservice.application.port.out.TicketPublicationException;
+import com.logops.logservice.application.port.out.TicketPublicationUncertainException;
 import com.logops.logservice.domain.enums.IncidentFamily;
 import com.logops.logservice.domain.enums.IncidentSeverity;
 import com.logops.logservice.domain.enums.LogLevel;
 import com.logops.logservice.domain.enums.TicketPreparationStatus;
 import com.logops.logservice.domain.enums.TicketProposalStatus;
 import com.logops.logservice.domain.model.IncidentTicketProposal;
+import com.logops.logservice.domain.service.IncidentTicketProposalFactory;
 import com.logops.logservice.domain.model.LogAnalysis;
 import com.logops.logservice.domain.model.LogEnvironment;
 import com.logops.logservice.domain.model.LogEvent;
@@ -96,7 +98,8 @@ class PrepareIncidentTicketUseCaseTest {
         assertEquals(TicketPreparationStatus.ALREADY_PUBLISHED, result.status());
         assertEquals(existing, result.publication());
         verify(publisher, never()).publish(org.mockito.ArgumentMatchers.any());
-        verifyNoInteractions(proposalRepository);
+        verify(proposalRepository).findByEventId(event.id());
+        verify(proposalRepository, never()).save(org.mockito.ArgumentMatchers.any());
     }
 
     @Test
@@ -117,6 +120,32 @@ class PrepareIncidentTicketUseCaseTest {
         verify(proposalRepository, times(2)).save(saved.capture());
         assertEquals(TicketProposalStatus.PUBLICATION_FAILED,
                 saved.getAllValues().getLast().status());
+    }
+
+    @Test
+    void updatesAnExistingFailedProposalAfterFindingPublication() {
+        LogEvent event = event();
+        LogAnalysis analysis = analysis(event, IncidentSeverity.HIGH);
+        var proposal = new IncidentTicketProposalFactory().create(event, analysis, Instant.now())
+                .withStatus(TicketProposalStatus.PUBLICATION_FAILED);
+        when(publisher.findPublished(event.id())).thenReturn(Optional.of(new TicketPublication("TICKET-1")));
+        when(proposalRepository.findByEventId(event.id())).thenReturn(Optional.of(proposal));
+
+        assertEquals(TicketPreparationStatus.ALREADY_PUBLISHED, useCase().prepare(event, analysis).status());
+        verify(proposalRepository).save(proposal.withStatus(TicketProposalStatus.PUBLISHED));
+    }
+
+    @Test
+    void marksExistingProposalUncertainWhenReconciliationFails() {
+        LogEvent event = event();
+        LogAnalysis analysis = analysis(event, IncidentSeverity.HIGH);
+        var proposal = new IncidentTicketProposalFactory().create(event, analysis, Instant.now());
+        when(publisher.findPublished(event.id())).thenThrow(new TicketPublicationUncertainException("uncertain"));
+        when(proposalRepository.findByEventId(event.id())).thenReturn(Optional.of(proposal));
+
+        assertThrows(TicketPublicationUncertainException.class, () -> useCase().prepare(event, analysis));
+        verify(proposalRepository).save(proposal.withStatus(TicketProposalStatus.PUBLICATION_UNCERTAIN));
+        verify(publisher, never()).publish(org.mockito.ArgumentMatchers.any());
     }
 
     @Test
