@@ -77,6 +77,15 @@ visibilité du compte doit être vérifiée. Le traitement d'un état définitiv
 indéterminé nécessite une procédure opérationnelle autorisée ; supprimer la
 réservation ou relancer manuellement sans établir le résultat risque un doublon.
 
+Lorsque la publication ou sa réconciliation est incertaine, le cas d'utilisation
+enregistre `PUBLICATION_UNCERTAIN` sur la proposition existante. Une reprise
+concluante la remet à `PUBLISHED` et renvoie la référence existante, sans créer
+un nouveau ticket. Une panne de stockage reste une erreur explicite ; les détails
+de la base ne sont pas exposés par le contrat de publication.
+
 Les appels HTTP ont un délai et une taille de réponse bornés, ne suivent pas les
 redirections et ne recopient pas les corps d'erreur dans les exceptions.
 L'adaptateur n'effectue aucune transition ou modification sensible.
+Avant activation, prévoir une admission concurrente bornée, des délais JDBC et
+de verrouillage, ainsi que des tests de charge : les timeouts HTTP ne limitent
+ni l'attente SQL ni le nombre global de requêtes simultanées.

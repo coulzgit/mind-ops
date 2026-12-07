@@ -31,12 +31,28 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      jira-postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: mindops_jira_test
+          POSTGRES_USER: mindops_test
+          POSTGRES_PASSWORD: mindops_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U mindops_test -d mindops_jira_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       MINDOPS_TEST_POSTGRES_URL: jdbc:postgresql://localhost:5432/mindops_test
       MINDOPS_TEST_POSTGRES_USERNAME: mindops_test
       MINDOPS_TEST_POSTGRES_PASSWORD: mindops_test
       MINDOPS_TEST_POSTGRES_FLYWAY_USERNAME: mindops_test
       MINDOPS_TEST_POSTGRES_FLYWAY_PASSWORD: mindops_test
+      MINDOPS_JIRA_TEST_POSTGRES_URL: jdbc:postgresql://localhost:5433/mindops_jira_test
+      MINDOPS_JIRA_TEST_POSTGRES_USERNAME: mindops_test
+      MINDOPS_JIRA_TEST_POSTGRES_PASSWORD: mindops_test
 
     steps:
       - name: Checkout repository
@@ -65,3 +81,12 @@ jobs:
           'log-service/target/surefire-reports/TEST-com.logops.logservice.infrastructure.persistence.PostgresPersistenceIntegrationTest.xml'
           ).getroot(); assert int(root.attrib['tests']) > 0 and
           int(root.attrib['skipped']) == 0, root.attrib"
+
+      - name: Require Jira PostgreSQL integration tests to execute
+        run: >-
+          python3 -c "import xml.etree.ElementTree as ET;
+          paths = ['log-service/target/surefire-reports/TEST-com.logops.logservice.infrastructure.jira.' + name + '.xml'
+          for name in ['PostgresJiraPublicationTest', 'PostgresJiraRecoveryTest']];
+          roots = [ET.parse(path).getroot() for path in paths];
+          assert all(int(root.attrib['tests']) > 0 and int(root.attrib['skipped']) == 0
+          for root in roots), [root.attrib for root in roots]"

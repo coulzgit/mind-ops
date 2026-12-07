@@ -4,6 +4,7 @@ import com.logops.logservice.application.port.in.PrepareIncidentTicketPort;
 import com.logops.logservice.application.port.out.BacklogTicketPublisherPort;
 import com.logops.logservice.application.port.out.IncidentTicketProposalRepositoryPort;
 import com.logops.logservice.application.port.out.TicketPublicationException;
+import com.logops.logservice.application.port.out.TicketPublicationUncertainException;
 import com.logops.logservice.domain.enums.IncidentSeverity;
 import com.logops.logservice.domain.enums.TicketPreparationStatus;
 import com.logops.logservice.domain.enums.TicketProposalStatus;
@@ -62,8 +63,15 @@ public class PrepareIncidentTicketUseCase implements PrepareIncidentTicketPort {
                     TicketPreparationStatus.REJECTED_LOW_SEVERITY);
         }
 
-        Optional<TicketPublication> existing = publisher.findPublished(event.id());
+        Optional<TicketPublication> existing;
+        try {
+            existing = publisher.findPublished(event.id());
+        } catch (TicketPublicationUncertainException exception) {
+            updateExistingStatus(event, TicketProposalStatus.PUBLICATION_UNCERTAIN);
+            throw exception;
+        }
         if (existing.isPresent()) {
+            updateExistingStatus(event, TicketProposalStatus.PUBLISHED);
             return TicketPreparationResult.alreadyPublished(existing.orElseThrow());
         }
 
@@ -75,6 +83,9 @@ public class PrepareIncidentTicketUseCase implements PrepareIncidentTicketPort {
         TicketPublication publication;
         try {
             publication = publisher.publish(proposal);
+        } catch (TicketPublicationUncertainException exception) {
+            proposalRepository.save(proposal.withStatus(TicketProposalStatus.PUBLICATION_UNCERTAIN));
+            throw exception;
         } catch (TicketPublicationException exception) {
             proposalRepository.save(
                     proposal.withStatus(TicketProposalStatus.PUBLICATION_FAILED));
@@ -86,5 +97,11 @@ public class PrepareIncidentTicketUseCase implements PrepareIncidentTicketPort {
         return TicketPreparationResult.published(
                 publishedProposal,
                 publication);
+    }
+
+    private void updateExistingStatus(LogEvent event, TicketProposalStatus status) {
+        proposalRepository.findByEventId(event.id())
+                .filter(proposal -> proposal.status() != status)
+                .ifPresent(proposal -> proposalRepository.save(proposal.withStatus(status)));
     }
 }
