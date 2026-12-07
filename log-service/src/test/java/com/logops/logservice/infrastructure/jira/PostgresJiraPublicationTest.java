@@ -3,6 +3,7 @@ package com.logops.logservice.infrastructure.jira;
 import com.logops.logservice.application.port.out.TicketPublicationException;
 import com.logops.logservice.domain.enums.IncidentSeverity;
 import com.logops.logservice.domain.model.LogEventId;
+import com.logops.logservice.infrastructure.ticketpublication.PostgresTicketPublicationStore;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class PostgresJiraPublicationTest {
     private JdbcTemplate jdbc;
     private DataSourceTransactionManager transactions;
-    private PostgresJiraPublicationStore store;
+    private PostgresTicketPublicationStore store;
     private final LogEventId event = LogEventId.newId();
     private final JiraCloudSettings settings = JiraCloudPublisherTest.settings();
 
@@ -44,19 +45,20 @@ class PostgresJiraPublicationTest {
         jdbc = new JdbcTemplate(source);
         transactions = new DataSourceTransactionManager(source);
         if (Boolean.FALSE.equals(jdbc.queryForObject(
-                "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'jira_publications')",
+                "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'ticket_publications')",
                 Boolean.class))) {
             try (var connection = source.getConnection()) {
-                ScriptUtils.executeSqlScript(connection, new ClassPathResource("db/migration/V3__jira_publication.sql"));
+                ScriptUtils.executeSqlScript(connection,
+                        new ClassPathResource("db/migration/V3__ticket_publications.sql"));
             }
         }
-        store = new PostgresJiraPublicationStore(jdbc, transactions, settings);
+        store = jiraStore();
     }
 
     @AfterEach
     void cleanEvent() {
         if (jdbc != null) {
-            jdbc.update("DELETE FROM jira_publications WHERE event_id = ?", event.value());
+            jdbc.update("DELETE FROM ticket_publications WHERE event_id = ?", event.value());
         }
     }
 
@@ -80,7 +82,7 @@ class PostgresJiraPublicationTest {
             public Optional<String> findByMarker(String marker) { return Optional.empty(); }
         };
         var first = new JiraCloudPublisher(settings, store, gateway);
-        var restarted = new JiraCloudPublisher(settings, new PostgresJiraPublicationStore(jdbc, transactions, settings),
+        var restarted = new JiraCloudPublisher(settings, jiraStore(),
                 gateway);
         try (var pool = Executors.newSingleThreadExecutor()) {
             var pending = pool.submit(() -> first.publish(JiraCloudPublisherTest.proposal(event, IncidentSeverity.HIGH)));
@@ -104,7 +106,7 @@ class PostgresJiraPublicationTest {
             assertTrue(store.reserve(event.value(), marker));
             throw new IllegalStateException("outer rollback");
         }));
-        var restarted = new PostgresJiraPublicationStore(jdbc, transactions, settings);
+        var restarted = jiraStore();
         assertEquals(marker, restarted.find(event.value()).orElseThrow().marker());
         JiraGateway gateway = new JiraGateway() {
             public String create(String value, IncidentSeverity severity) { fail("must not recreate"); return null; }
@@ -112,7 +114,7 @@ class PostgresJiraPublicationTest {
         };
         assertEquals("TEST-77", new JiraCloudPublisher(settings, restarted, gateway)
                 .findPublished(event).orElseThrow().reference());
-        assertEquals("TEST-77", store.find(event.value()).orElseThrow().issueKey());
+        assertEquals("TEST-77", store.find(event.value()).orElseThrow().externalReference());
     }
 
     @Test
@@ -137,7 +139,7 @@ class PostgresJiraPublicationTest {
             assertEquals("TEST-88", first.publish(JiraCloudPublisherTest.proposal(event, IncidentSeverity.HIGH))
                     .reference());
             var restarted = new JiraCloudPublisher(settings,
-                    new PostgresJiraPublicationStore(jdbc, transactions, settings), gateway);
+                    jiraStore(), gateway);
             assertEquals("TEST-88", restarted.publish(JiraCloudPublisherTest.proposal(event, IncidentSeverity.HIGH))
                     .reference());
             assertEquals(1, requests.get());
@@ -183,7 +185,7 @@ class PostgresJiraPublicationTest {
                 assertThrows(TicketPublicationException.class,
                         () -> first.publish(JiraCloudPublisherTest.proposal(event, IncidentSeverity.HIGH)));
                 var restarted = new JiraCloudPublisher(shortSettings,
-                        new PostgresJiraPublicationStore(jdbc, transactions, shortSettings), gateway);
+                        jiraStore(), gateway);
                 assertEquals("TEST-66", restarted.publish(JiraCloudPublisherTest.proposal(event, IncidentSeverity.HIGH))
                         .reference());
                 assertEquals(1, creates.get());
@@ -192,5 +194,47 @@ class PostgresJiraPublicationTest {
                 server.stop(0);
             }
         }
+    }
+
+    @Test
+    void isolatesReservationsByProviderAndDestination() {
+        var github = new PostgresTicketPublicationStore(jdbc, transactions, "github",
+                "synthetic.atlassian.net/TEST");
+        var anotherProject = new PostgresTicketPublicationStore(jdbc, transactions, "jira",
+                "synthetic.atlassian.net/OTHER");
+        var trello = new PostgresTicketPublicationStore(jdbc, transactions, "trello", "board-1");
+        assertTrue(store.reserve(event.value(), marker()));
+        assertFalse(store.reserve(event.value(), marker()));
+        assertTrue(github.reserve(event.value(), marker()));
+        assertTrue(anotherProject.reserve(event.value(), marker()));
+        assertTrue(trello.reserve(event.value(), marker()));
+        var original = store.find(event.value()).orElseThrow();
+        store.complete(event.value(), original.marker(), "TEST-99");
+        assertEquals("TEST-99", jiraStore().find(event.value()).orElseThrow().externalReference());
+        assertNull(github.find(event.value()).orElseThrow().externalReference());
+        assertNull(anotherProject.find(event.value()).orElseThrow().externalReference());
+        assertNull(trello.find(event.value()).orElseThrow().externalReference());
+        assertThrows(TicketPublicationException.class,
+                () -> store.complete(event.value(), original.marker(), "TEST-100"));
+        var publisher = new JiraCloudPublisher(settings,
+                new JiraCredentials("test@example.invalid", "synthetic"), jdbc, transactions);
+        assertEquals("TEST-99", publisher.findPublished(event).orElseThrow().reference());
+    }
+
+    @Test
+    void rejectsInvalidScopes() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new PostgresTicketPublicationStore(jdbc, transactions, "", "destination"));
+        assertThrows(IllegalArgumentException.class,
+                () -> new PostgresTicketPublicationStore(jdbc, transactions, "jira", " "));
+    }
+
+    private PostgresTicketPublicationStore jiraStore() {
+        return new PostgresTicketPublicationStore(jdbc, transactions, "jira",
+                settings.instance().getHost() + "/" + settings.project());
+    }
+
+    private static String marker() {
+        return "mindops-" + java.util.UUID.randomUUID().toString().replace("-", "");
     }
 }
