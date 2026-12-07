@@ -35,3 +35,7 @@ hors périmètre T07.
 Une erreur de publication est remontée par `TicketPublicationException`.
 La proposition reste une proposition : elle ne déclenche aucune transition
 Jira, aucune modification de production et aucune validation humaine implicite.
+
+T11 fournit un adaptateur Jira Cloud non activé automatiquement. Sa configuration,
+son mapping limité aux textes prédéfinis et sa politique de réconciliation sont
+décrits dans [la documentation Jira](../../integration/jira/README.md).
