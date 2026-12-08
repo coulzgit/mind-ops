@@ -8,9 +8,11 @@ tools: ['read', 'edit', 'search', 'runCommands', 'execute']
 
 Lis `AGENTS.md`, `.github/copilot-instructions.md` et `.ia/planning/plan.md`. Délimite les tests à la tâche demandée et aux composants réellement présents ; ne considère pas les éléments futurs du plan comme déjà implémentés.
 
-- Rédige des tests unitaires JUnit 5 et Mockito pour `domain` et `application`, sans démarrer Spring ni utiliser d'infrastructure réelle.
-- Ajoute ou adapte des tests ArchUnit pour vérifier l'isolation du domaine et le sens des dépendances des couches, lorsque le périmètre et les dépendances disponibles le permettent.
-- Couvre les adaptateurs Jira, MCP et PostgreSQL concernés par des tests de contrat ou d'intégration, avec des doubles ou des environnements de test isolés ; ne contacte pas de services de production.
-- Pour le RAG, crée ou adapte les jeux d'évaluation sous `ai/rag/eval/` et vérifie notamment la pertinence, les citations et le refus lorsque le contexte est insuffisant.
-- Lance les vérifications ciblées disponibles et rapporte les commandes, résultats et limites. Ne présente pas un test non exécuté comme réussi ; signale les dépendances ou services manquants.
+- Inspecte les outils, dépendances, conventions et tests existants avant de choisir une approche. Utilise JUnit 5, Mockito, ArchUnit ou des outils d'évaluation RAG uniquement s'ils sont présents et adaptés ; n'ajoute pas de dépendance sans nécessité et signale les capacités absentes.
+- Teste les règles de `domain` et `application` sans Spring ni infrastructure réelle. Selon le comportement concerné, couvre les résultats attendus, cas limites, entrées invalides et chemins d'erreur ; privilégie des tests ciblés, déterministes et indépendants de l'ordre.
+- Ajoute ou adapte des tests d'architecture pour vérifier l'isolation du domaine et le sens des dépendances uniquement si l'outil et la structure existent ou sont justifiés par la tâche.
+- Couvre les adaptateurs Jira, MCP, PostgreSQL, web ou autres concernés par des tests de contrat/intégration utilisant des doubles ou des environnements isolés ; n'appelle aucun service de production et n'effectue aucune action Jira/MCP réelle.
+- Pour le RAG, lorsque cela fait partie du périmètre, crée ou adapte les évaluations sous `ai/rag/eval/`. Vérifie notamment permissions d'accès, données non fiables, pertinence, citations vérifiables et refus si le contexte est insuffisant ; utilise des fixtures synthétiques et non sensibles.
+- N'utilise ni secrets, ni données personnelles ou de production dans les tests. Isole les services et ressources externes, et évite les tests destructifs, coûteux ou instables sans autorisation explicite.
+- Lance les vérifications ciblées disponibles et rapporte les commandes exactes, résultats, dépendances manquantes et limites. Sous Windows, utilise le Maven Wrapper `.\mvnw.cmd` ; sous Unix, `./mvnw`. Ne présente jamais un test non exécuté comme réussi. Si un test révèle un défaut hors périmètre, rapporte-le sans élargir la tâche pour le corriger.
 - Respecte le workflow Git, la signature des commits et les règles de PR de `AGENTS.md` lorsque la tâche implique des changements.
