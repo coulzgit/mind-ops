@@ -10,8 +10,8 @@ les choix, ni la réalisation des tâches.
 
 - Responsable de la décision : **à renseigner**.
 - Date et référence de l'approbation : **à renseigner après décision**.
-- Périmètre proposé : POC d'apprentissage avec données synthétiques, stockage
-  local et modèles cloud envisagés, avec alternatives locales.
+- Périmètre approuvé : POC d'apprentissage local avec données synthétiques,
+  stockage local et modèles locaux via Ollama ; aucun flux cloud pendant le POC.
 - Hors périmètre : ingestion de données réelles, achat de services et
   implémentation dans le cadre de ce document. T13 exclut les embeddings,
   la recherche et la génération.
@@ -26,26 +26,30 @@ initiales et de la politique de rédaction des données.
 
 ## Décisions T12 à instruire
 
-Les décisions relatives au périmètre des sources et au principe de
-configuration des droits sont validées dans les limites précisées ci-dessous ;
-les autres choix restent proposés. La matrice trace les approbations et les
-points restant à décider.
+Les décisions confirmées par l'utilisateur sont consignées dans la matrice ;
+elles ne remplacent pas les vérifications techniques ni l'attribution des
+responsabilités. Les points restant à décider sont indiqués ci-dessous.
 
 | Axe | Proposition et bénéfice | Alternative et compromis | Questions ouvertes |
 |---|---|---|---|
-| Sources | Documents synthétiques approuvés uniquement : faux runbooks, notes techniques et jeux de test multi-formats, sans données réelles ni données sensibles de production. | Documents internes ou de production : plus représentatifs, mais autorisations, confidentialité et expurgation plus complexes. | Liste nominative des sources, précision du format `docs` et validation des extracteurs ; tout connecteur réel exige une décision distincte. |
-| Embeddings | Évaluer `text-embedding-3-small` d'OpenAI pour le POC cloud. | [EmbeddingGemma via Ollama](https://ollama.com/library/embeddinggemma) en local : moins de flux externes, mais ressources locales et index compatible nécessaires. | Vérifier versions, dimension, conditions d'utilisation, ressources et qualité en français avant sélection. |
+| Sources | Documents synthétiques approuvés uniquement : faux runbooks, notes techniques et jeux de test multi-formats, sans données réelles ni données sensibles de production. | Documents internes ou de production : plus représentatifs, mais autorisations, confidentialité et expurgation plus complexes. | Liste nominative des sources et validation des extracteurs ; tout connecteur réel exige une décision distincte. |
+| Embeddings | Évaluer [EmbeddingGemma via Ollama](https://ollama.com/library/embeddinggemma) localement, derrière un port interchangeable. | Fournisseur cloud, par exemple `text-embedding-3-small` : nécessite approbation préalable des flux et coûts ; aucun modèle cloud retenu. | Vérifier versions, dimension, conditions d'utilisation, ressources et qualité en français avant sélection. |
 | Stockage | PostgreSQL avec pgvector en local : réutilisation d'un composant connu. | Moteur vectoriel dédié : fonctionnalités et dimensionnement distincts, mais infrastructure supplémentaire. | Version de l'extension, capacités locales, migration et contrôle d'accès ; réévaluer si volume ou latence l'exigent. |
-| Génération | Évaluer un modèle cloud OpenAI pour le POC, à choisir selon disponibilité, coût et qualité. | [Qwen3 4B via Ollama](https://ollama.com/library/qwen3:4b) en local : ressources locales nécessaires et qualité à évaluer. | Vérifier versions, licence ou conditions d'utilisation, ressources, limites de contexte et qualité des réponses et citations. |
-| Java / Python | Java 21 pour le module RAG, avec Spring AI dans les adaptateurs ; `core-service` reste dédié à l'assemblage. Aucun service Python pour le premier POC. | Python seul ou architecture hybride : écosystème d'expérimentation plus large, mais contrats et exploitation supplémentaires. | Faire approuver l'écart au plan et définir le déclencheur et les contrats d'un éventuel composant Python. |
+| Génération | Démarrer localement via Ollama derrière un port interchangeable ; [Qwen3 4B](https://ollama.com/library/qwen3:4b) est un candidat selon les ressources disponibles. | Fournisseur cloud : nécessite approbation préalable des flux et coûts ; aucun modèle cloud retenu. | Vérifier versions, licence ou conditions d'utilisation, ressources, limites de contexte et qualité des réponses et citations. |
+| Java / Python | Java 21 pour le module RAG, avec Spring AI dans les adaptateurs ; `core-service` reste dédié à l'assemblage. Aucun service Python pour le premier POC. | Python seul ou architecture hybride : écosystème d'expérimentation plus large, mais contrats et exploitation supplémentaires. | Vérifier la compatibilité des versions retenues et définir le déclencheur et les contrats d'un éventuel composant Python. |
 | Accès | Source unique des droits : configuration de confiance non secrète, versionnée et protégée, associée à `sourceUri` ou `documentId` ; refus par défaut et filtrage avant constitution du contexte. | Confiance dans les métadonnées des documents ou filtrage après génération : plus simple, mais ne protège pas les contenus interdits. | Identités, valeurs des rôles et périmètres, révocation et responsable de configuration. |
 
-Le cloud proposé envoie les fragments et les questions utilisés pour les
-embeddings, ainsi que les questions et le contexte transmis pour la génération,
-au fournisseur concerné. Ces flux, les données, les destinataires, les coûts,
-la rétention et les protections nécessitent une approbation avant tout appel.
-L'option locale évite ces transferts intentionnels, mais conserve les risques
-de fuite locale et les coûts matériels.
+Le POC local prévoit **0 € de budget cloud et aucun flux cloud** ; ce montant
+n'exclut pas les coûts matériels ou énergétiques locaux. Tout passage au cloud
+nécessite une approbation explicite préalable du fournisseur, des données et
+du budget. La région devra être alignée sur l'hébergement et la conformité
+retenus ; la rétention devra être limitée au strict nécessaire, sans conservation
+prolongée des prompts ou documents, selon des conditions vérifiées.
+
+Un service cloud d'embeddings recevrait les fragments et les questions ; un
+service de génération recevrait les questions et le contexte transmis. L'option
+locale évite ces transferts intentionnels, mais conserve les risques de fuite
+locale et les coûts matériels.
 
 Les modèles proposés sont des **candidats**, non des choix finaux. Avant de les
 retenir, vérifier leur disponibilité et leurs conditions d'utilisation, puis
@@ -65,8 +69,8 @@ envisageables, non incluses ni approuvées pour T13. L'intégration des emails
 reste soumise au périmètre distinct et à une tâche validée pour AnalyzerEmail.
 
 Le plan versionné illustre un `rag-service` Python dans son architecture cible.
-La proposition Java ci-dessus constitue donc un écart à faire approuver ; elle
-ne modifie pas le plan et n'implique pas que cet écart soit déjà résolu.
+L'utilisateur a approuvé le choix Java pour le POC ; cet écart ne modifie pas
+le plan et ne prouve pas sa résolution dans l'architecture versionnée.
 
 ### Flux et frontières proposés
 
@@ -96,7 +100,7 @@ La validation du périmètre ne désigne pas encore les fichiers approuvés.
 |---|---|---|
 | Markdown (`md`) | Inclus dans le périmètre validé. | Encodage, chemins, taille et limites du découpage. |
 | PDF (`pdf`) | Inclus dans le périmètre validé. | Extraction, fichiers chiffrés ou malformés, limites de pages et de ressources. |
-| `docx` / `docs` | Inclus dans le périmètre exprimé ; le sens de `docs` reste à préciser. | Choix d'extracteurs, fichiers malformés, contenu embarqué et limites de ressources ; confirmer si `docs` désigne le format `doc`. |
+| DOCX (`docx`) | Inclus dans le périmètre validé. | Choix d'extracteurs, fichiers malformés, contenu embarqué et limites de ressources. |
 | XML (`xml`) | Inclus dans le périmètre validé. | Désactivation des entités externes et accès réseau, limites de profondeur et de taille. |
 | CSV (`csv`) | Inclus dans le périmètre validé. | Encodage, séparateurs, taille et sensibilité des cellules ou métadonnées. |
 | YAML (`yml`) | Inclus dans le périmètre validé. | Encodage, analyse sûre, limites de profondeur, d'alias et de taille. |
@@ -104,6 +108,8 @@ La validation du périmètre ne désigne pas encore les fichiers approuvés.
 **Liste initiale nominative et approbation : à compléter.** Le périmètre des
 formats ne prouve pas qu'un fichier particulier est autorisé ni qu'un
 extracteur est disponible ou sûr ; une extension seule ne prouve pas le format.
+Le terme `docs` désigne la documentation au sens large, pas l'ancien format
+binaire Word `.doc` ; ce dernier n'est pas approuvé par cette décision.
 
 ### Droits d'accès et provenance
 
@@ -114,8 +120,11 @@ au périmètre `environment` / `service` et à la version. Les droits ne sont
 pas déduits uniquement du texte du document ; les rôles proviennent d'une
 autorité de confiance, jamais d'une valeur non vérifiée du demandeur.
 
-- Rôles, autorité d'attribution, responsable de configuration et procédure
-  d'approbation : **à définir**.
+- Rôles JWT approuvés : `MINDOPS_VIEWER`, `MINDOPS_OPERATOR` et
+  `MINDOPS_ADMIN`, bornés par environnement et service. Une clé interne
+  `X-Internal-Api-Key` doit disposer d'un périmètre restreint. L'autorité
+  d'attribution, les valeurs concrètes et le responsable de configuration
+  externe / ACL restent à désigner.
 - Source absente, identification ambiguë ou ACL absente/invalide : refus
   explicite et traçable, sans ingestion.
 - Chaque fragment conserve l'identifiant et la référence de sa source, sa
@@ -125,6 +134,18 @@ autorité de confiance, jamais d'une valeur non vérifiée du demandeur.
 - Révocation ou modification des ACL : définir avant exploitation comment
   retirer ou réviser les fragments existants et empêcher leur utilisation
   pendant la mise à jour ; ne pas supposer que les droits copiés restent valides.
+- Révocation immédiate visée : retrait du rôle ou claim et rotation ou
+  suppression de la clé interne. Un JWT déjà émis peut conserver ses claims
+  jusqu'à expiration : leur seul retrait côté émetteur ne le révoque pas.
+  Définir et tester un mécanisme de révocation effectif pour les jetons déjà
+  émis, ainsi que la prise en compte immédiate de la rotation des clés ; ne pas
+  déclarer cette garantie opérationnelle sans preuve.
+
+Le code existant de lecture des logs vérifie notamment les dates, l'émetteur
+et l'audience des JWT et extrait les rôles et périmètres des claims ; il ne
+démontre pas une révocation immédiate des JWT déjà émis ni son application au
+RAG. La clé interne utilisée pour les logs ne prouve pas non plus une gestion
+de rotation immédiate pour le RAG.
 
 ### Politique de rédaction et traitement des secrets
 
@@ -197,13 +218,13 @@ périmètre approuvé et une référence vérifiable. « À valider » ne vaut p
 
 | Décision à approuver | Section détaillée | Choix final proposé | Responsable proposé | Date d'approbation | Preuve attendue | Statut |
 |---|---|---|---|---|---|---|
-| Sources initiales et formats | [Sources et formats](#sources-et-formats) | Documents synthétiques approuvés uniquement : md, pdf, docx/docs, xml, csv et yml ; pas de données réelles ni sensibles de production. | Utilisateur ; identité et rôle à préciser | 2026-12-09 | [Confirmation transcrite dans la PR](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549045378) ; liste nominative et sens de `docs` à confirmer. | Périmètre validé ; liste à approuver |
-| Rôles, ACL et autorité de configuration | [Droits d'accès et provenance](#droits-daccès-et-provenance) | Source unique des droits : configuration de confiance non secrète et versionnée, avec `accessRoles`, périmètre `environment` / `service` et version, par `sourceUri` ou `documentId`. | Utilisateur ; identité et rôle à préciser | 2026-12-09 | [Confirmation transcrite dans la PR](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549045378) ; valeurs, responsable et révocation à définir. | Principe validé ; application à compléter |
+| Sources initiales et formats | [Sources et formats](#sources-et-formats) | Documents synthétiques approuvés uniquement : md, pdf, docx, xml, csv et yml ; `docs` désigne la documentation, pas `.doc`. | Utilisateur ; identité et rôle à préciser | 2026-12-09 | [Périmètre](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549045378) et [précision sur `docs`](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) transcrits dans la PR ; liste nominative à approuver. | Périmètre validé ; liste à approuver |
+| Rôles, ACL et autorité de configuration | [Droits d'accès et provenance](#droits-daccès-et-provenance) | Configuration de confiance versionnée ; rôles JWT et clé interne bornés par environnement et service ; révocation immédiate visée. | Utilisateur ; responsable opérationnel à désigner | 2026-12-09 | [Confirmations transcrites dans la PR](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; mécanismes de révocation et valeurs concrètes à vérifier. | Principe approuvé ; mise en œuvre à vérifier |
 | Politique de rédaction et rejet des secrets | [Politique de rédaction et traitement des secrets](#politique-de-rédaction-et-traitement-des-secrets) | Données synthétiques uniquement ; rejet des secrets ou données interdites détectés, sans recopier leur contenu ; détection non exhaustive. | Responsable sécurité ; personne à désigner | Après accord | Politique et contrôles approuvés, avec référence. | À valider |
-| Embeddings et génération : modèles et versions | [Décisions T12](#décisions-t12-à-instruire) | Évaluer `text-embedding-3-small` et une génération OpenAI à choisir ; alternatives locales EmbeddingGemma et Qwen3 4B via Ollama. Versions et résultats à vérifier. | Responsable technique, avec avis sécurité et budget ; personnes à désigner | Après accord | Approbation des modèles et versions, licences, disponibilité et résultats d'évaluation. | À valider |
-| Stockage | [Décisions T12](#décisions-t12-à-instruire) | PostgreSQL et pgvector en local ; provenance, droits et identification du modèle d'embeddings ; index compatible distinct ou reconstruit lors d'un changement. | Responsable technique ; personne à désigner | Après accord | Version, configuration et stockage approuvés. | À valider |
-| Flux cloud, coûts et données autorisées | [Décisions T12](#décisions-t12-à-instruire) et [flux](#flux-et-frontières-proposés) | Fragments et questions synthétiques seulement ; limites de coût et conditions de rétention et de région à approuver. Pas de basculement silencieux vers le cloud. | Responsables sécurité et budget ; personnes à désigner | Après accord | Accord explicite sur fournisseur, données, destinataires, coûts, région et rétention. | À valider |
-| Frontières Java/Python et versions compatibles | [Décisions T12](#décisions-t12-à-instruire) et [compatibilité](#preuves-de-compatibilité-et-limites) | Java 21 et Spring AI ; pas de service Python initial ; approuver l'écart au plan et vérifier les versions exactes à l'exécution. | Responsable architecture ; personne à désigner | Après accord | Approbation de l'écart et résultats de compatibilité ; [preuves déjà disponibles](#preuves-de-compatibilité-et-limites). | À valider |
+| Embeddings et génération : modèles et versions | [Décisions T12](#décisions-t12-à-instruire) | Ollama local ; EmbeddingGemma et Qwen3 4B candidats selon ressources ; aucun modèle cloud retenu. Ports interchangeables. | Utilisateur ; responsable technique à désigner | 2026-12-09 | [Confirmation transcrite](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; versions, licences, ressources et résultats d'évaluation à vérifier. | Orientation validée ; modèles exacts à vérifier |
+| Stockage | [Décisions T12](#décisions-t12-à-instruire) | PostgreSQL et pgvector en local ; provenance, droits et identification du modèle d'embeddings ; index compatible distinct ou reconstruit lors d'un changement. | Utilisateur ; responsable technique à désigner | 2026-12-09 | [Confirmation transcrite](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; version et configuration à vérifier. | Choix validé ; configuration à vérifier |
+| Flux cloud, coûts et données autorisées | [Décisions T12](#décisions-t12-à-instruire) et [flux](#flux-et-frontières-proposés) | POC local : 0 € cloud et aucun flux cloud. Activation future uniquement après accord explicite ; région conforme et rétention minimale. | Utilisateur ; responsables sécurité et budget à désigner | 2026-12-09 | [Confirmation transcrite](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; aucun fournisseur futur approuvé. | POC local validé ; cloud futur à approuver |
+| Frontières Java/Python et versions compatibles | [Décisions T12](#décisions-t12-à-instruire) et [compatibilité](#preuves-de-compatibilité-et-limites) | Java 21 et Spring AI ; pas de service Python initial ; vérifier les versions exactes à l'exécution. | Utilisateur ; responsable architecture à désigner | 2026-12-09 | [Confirmation transcrite](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; [preuves disponibles](#preuves-de-compatibilité-et-limites), compatibilité à l'exécution à vérifier. | Orientation validée ; compatibilité à vérifier |
 | Extraction et limites de découpage T13 | [Extraction, découpage et erreurs](#extraction-découpage-et-erreurs) | Découpage par sections Markdown avec limites configurables ; fixer et tester les valeurs après essais. | Responsable technique ; personne à désigner | Après accord | Limites et comportement de dépassement approuvés ; résultats de tests à produire lors de T13. | À valider |
 
 L'approbation explicite de la liste des sources initiales et celle de la
