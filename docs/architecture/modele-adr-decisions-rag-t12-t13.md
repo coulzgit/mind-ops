@@ -2,11 +2,11 @@
 
 ## Statut et utilisation
 
-**Statut : proposition à compléter et à approuver.** Ce modèle rassemble les
+**Statut : partiellement validé, décisions restantes à compléter et à approuver.** Ce modèle rassemble les
 décisions de [T12](../../.ia/planning/issues/T12-decisions-rag.md) et les
 décisions préalables à [T13](../../.ia/planning/issues/T13-ingestion-rag.md).
-Il ne remplace pas l'ADR-012 existant et ne prouve ni l'approbation des choix,
-ni la réalisation des tâches.
+Il ne remplace pas l'ADR-012 existant et ne prouve ni l'approbation de tous
+les choix, ni la réalisation des tâches.
 
 - Responsable de la décision : **à renseigner**.
 - Date et référence de l'approbation : **à renseigner après décision**.
@@ -26,18 +26,19 @@ initiales et de la politique de rédaction des données.
 
 ## Décisions T12 à instruire
 
-Les propositions suivantes ne sont pas des décisions approuvées. Pour chaque
-ligne, renseigner le choix effectif, ses conditions et la référence à son
-approbation dans la matrice en fin de document.
+Les décisions relatives au périmètre des sources et au principe de
+configuration des droits sont validées dans les limites précisées ci-dessous ;
+les autres choix restent proposés. La matrice trace les approbations et les
+points restant à décider.
 
 | Axe | Proposition et bénéfice | Alternative et compromis | Questions ouvertes |
 |---|---|---|---|
-| Sources | Documents synthétiques explicitement autorisés ; prévoir un contrat pour d'autres sources sans activer leurs connecteurs. | Documents internes ou de production : plus représentatifs, mais autorisations, confidentialité et expurgation plus complexes. | Liste initiale, formats et validation des contenus ; tout connecteur réel exige une décision distincte. |
+| Sources | Documents synthétiques approuvés uniquement : faux runbooks, notes techniques et jeux de test multi-formats, sans données réelles ni données sensibles de production. | Documents internes ou de production : plus représentatifs, mais autorisations, confidentialité et expurgation plus complexes. | Liste nominative des sources, précision du format `docs` et validation des extracteurs ; tout connecteur réel exige une décision distincte. |
 | Embeddings | Évaluer `text-embedding-3-small` d'OpenAI pour le POC cloud. | [EmbeddingGemma via Ollama](https://ollama.com/library/embeddinggemma) en local : moins de flux externes, mais ressources locales et index compatible nécessaires. | Vérifier versions, dimension, conditions d'utilisation, ressources et qualité en français avant sélection. |
 | Stockage | PostgreSQL avec pgvector en local : réutilisation d'un composant connu. | Moteur vectoriel dédié : fonctionnalités et dimensionnement distincts, mais infrastructure supplémentaire. | Version de l'extension, capacités locales, migration et contrôle d'accès ; réévaluer si volume ou latence l'exigent. |
 | Génération | Évaluer un modèle cloud OpenAI pour le POC, à choisir selon disponibilité, coût et qualité. | [Qwen3 4B via Ollama](https://ollama.com/library/qwen3:4b) en local : ressources locales nécessaires et qualité à évaluer. | Vérifier versions, licence ou conditions d'utilisation, ressources, limites de contexte et qualité des réponses et citations. |
 | Java / Python | Java 21 pour le module RAG, avec Spring AI dans les adaptateurs ; `core-service` reste dédié à l'assemblage. Aucun service Python pour le premier POC. | Python seul ou architecture hybride : écosystème d'expérimentation plus large, mais contrats et exploitation supplémentaires. | Faire approuver l'écart au plan et définir le déclencheur et les contrats d'un éventuel composant Python. |
-| Accès | ACL issues d'une configuration de confiance, refus par défaut et filtrage avant constitution du contexte. | Confiance dans les métadonnées des documents ou filtrage après génération : plus simple, mais ne protège pas les contenus interdits. | Identités, rôles, révocation et autorité de configuration. |
+| Accès | Source unique des droits : configuration de confiance non secrète, versionnée et protégée, associée à `sourceUri` ou `documentId` ; refus par défaut et filtrage avant constitution du contexte. | Confiance dans les métadonnées des documents ou filtrage après génération : plus simple, mais ne protège pas les contenus interdits. | Identités, valeurs des rôles et périmètres, révocation et responsable de configuration. |
 
 Le cloud proposé envoie les fragments et les questions utilisés pour les
 embeddings, ainsi que les questions et le contexte transmis pour la génération,
@@ -85,28 +86,33 @@ ne modifie pas le plan et n'implique pas que cet écart soit déjà résolu.
 
 ### Sources et formats
 
-Proposition : une liste explicite de fichiers synthétiques, sans données réelles
-ni secrets, placés sous `ai/rag/sources/` ; les identifiants, versions, formats
-et droits sont déclarés dans une configuration de confiance non secrète.
+Périmètre validé : uniquement des documents synthétiques approuvés, tels que
+faux runbooks, notes techniques et jeux de test multi-formats, sans données
+réelles ni données sensibles de production. Les sources sont envisagées sous
+`ai/rag/sources/` et déclarées dans une configuration de confiance non secrète.
+La validation du périmètre ne désigne pas encore les fichiers approuvés.
 
-| Format | Statut initial à décider | Points à valider avant support |
+| Format | Statut du périmètre | Points à valider avant support |
 |---|---|---|
-| Markdown | Proposé pour le premier parcours pédagogique. | Encodage, chemins, taille et limites du découpage. |
-| PDF | Envisagé, non déclaré pris en charge. | Extraction, fichiers chiffrés ou malformés, limites de pages et de ressources. |
-| DOCX / DOC | Envisagés, non déclarés pris en charge. | Choix d'extracteurs, fichiers malformés, contenu embarqué et limites de ressources. |
-| XML | Envisagé, non déclaré pris en charge. | Désactivation des entités externes et accès réseau, limites de profondeur et de taille. |
-| CSV et autres textes | Envisagés, non déclarés pris en charge. | Encodage, séparateurs, taille et sensibilité des cellules ou métadonnées. |
+| Markdown (`md`) | Inclus dans le périmètre validé. | Encodage, chemins, taille et limites du découpage. |
+| PDF (`pdf`) | Inclus dans le périmètre validé. | Extraction, fichiers chiffrés ou malformés, limites de pages et de ressources. |
+| `docx` / `docs` | Inclus dans le périmètre exprimé ; le sens de `docs` reste à préciser. | Choix d'extracteurs, fichiers malformés, contenu embarqué et limites de ressources ; confirmer si `docs` désigne le format `doc`. |
+| XML (`xml`) | Inclus dans le périmètre validé. | Désactivation des entités externes et accès réseau, limites de profondeur et de taille. |
+| CSV (`csv`) | Inclus dans le périmètre validé. | Encodage, séparateurs, taille et sensibilité des cellules ou métadonnées. |
+| YAML (`yml`) | Inclus dans le périmètre validé. | Encodage, analyse sûre, limites de profondeur, d'alias et de taille. |
 
-**Liste initiale approuvée et référence : à compléter.** Les formats, sources
-et extracteurs effectivement retenus nécessitent une décision explicite ; une
-extension de fichier seule ne prouve ni le format ni l'autorisation.
+**Liste initiale nominative et approbation : à compléter.** Le périmètre des
+formats ne prouve pas qu'un fichier particulier est autorisé ni qu'un
+extracteur est disponible ou sûr ; une extension seule ne prouve pas le format.
 
 ### Droits d'accès et provenance
 
-Proposition : un responsable désigné maintient une configuration versionnée et
-protégée associant chaque source à un identifiant stable et à ses rôles ou
-périmètres. Les rôles proviennent d'une autorité de confiance, jamais du
-contenu du document ou d'une valeur non vérifiée fournie par le demandeur.
+Principe validé : une configuration de confiance non secrète, versionnée et
+protégée est la source unique des droits. Un responsable désigné y associe
+chaque source, par exemple via `sourceUri` ou `documentId`, à `accessRoles`,
+au périmètre `environment` / `service` et à la version. Les droits ne sont
+pas déduits uniquement du texte du document ; les rôles proviennent d'une
+autorité de confiance, jamais d'une valeur non vérifiée du demandeur.
 
 - Rôles, autorité d'attribution, responsable de configuration et procédure
   d'approbation : **à définir**.
@@ -183,16 +189,16 @@ tests associés ; ne pas confondre résolution Maven et compatibilité fonctionn
 ## Matrice de décisions et d'approbations
 
 Les propositions et leurs compromis figurent dans les sections référencées.
-Les choix et rôles ci-dessous sont **proposés**, pas encore finaux ni attribués.
-La date est celle de l'approbation effective, à renseigner après celle-ci ; la
-colonne preuve indique les éléments attendus, pas des approbations existantes.
+Les choix et rôles ci-dessous restent proposés sauf indication de validation
+partielle. La date est celle de l'approbation effective ; la colonne preuve
+distingue les décisions confirmées des éléments encore attendus.
 Pour chaque accord, consigner le nom et le rôle du responsable, la date, le
 périmètre approuvé et une référence vérifiable. « À valider » ne vaut pas accord.
 
 | Décision à approuver | Section détaillée | Choix final proposé | Responsable proposé | Date d'approbation | Preuve attendue | Statut |
 |---|---|---|---|---|---|---|
-| Sources initiales et formats | [Sources et formats](#sources-et-formats) | Liste explicite de fichiers Markdown synthétiques ; autres formats et connecteurs soumis à décisions distinctes. | Responsable produit, avec avis sécurité ; personne à désigner | Après accord | Liste exacte et référence d'approbation du périmètre. | À valider |
-| Rôles, ACL et autorité de configuration | [Droits d'accès et provenance](#droits-daccès-et-provenance) | Configuration de confiance protégée, droits propagés, refus par défaut ; procédure de révocation à définir avant exploitation. | Responsable sécurité et propriétaire des sources ; personnes à désigner | Après accord | Rôles, autorité et procédure approuvés, avec référence. | À valider |
+| Sources initiales et formats | [Sources et formats](#sources-et-formats) | Documents synthétiques approuvés uniquement : md, pdf, docx/docs, xml, csv et yml ; pas de données réelles ni sensibles de production. | Utilisateur ; identité et rôle à préciser | 2026-12-09 | [Confirmation transcrite dans la PR](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549045378) ; liste nominative et sens de `docs` à confirmer. | Périmètre validé ; liste à approuver |
+| Rôles, ACL et autorité de configuration | [Droits d'accès et provenance](#droits-daccès-et-provenance) | Source unique des droits : configuration de confiance non secrète et versionnée, avec `accessRoles`, périmètre `environment` / `service` et version, par `sourceUri` ou `documentId`. | Utilisateur ; identité et rôle à préciser | 2026-12-09 | [Confirmation transcrite dans la PR](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549045378) ; valeurs, responsable et révocation à définir. | Principe validé ; application à compléter |
 | Politique de rédaction et rejet des secrets | [Politique de rédaction et traitement des secrets](#politique-de-rédaction-et-traitement-des-secrets) | Données synthétiques uniquement ; rejet des secrets ou données interdites détectés, sans recopier leur contenu ; détection non exhaustive. | Responsable sécurité ; personne à désigner | Après accord | Politique et contrôles approuvés, avec référence. | À valider |
 | Embeddings et génération : modèles et versions | [Décisions T12](#décisions-t12-à-instruire) | Évaluer `text-embedding-3-small` et une génération OpenAI à choisir ; alternatives locales EmbeddingGemma et Qwen3 4B via Ollama. Versions et résultats à vérifier. | Responsable technique, avec avis sécurité et budget ; personnes à désigner | Après accord | Approbation des modèles et versions, licences, disponibilité et résultats d'évaluation. | À valider |
 | Stockage | [Décisions T12](#décisions-t12-à-instruire) | PostgreSQL et pgvector en local ; provenance, droits et identification du modèle d'embeddings ; index compatible distinct ou reconstruit lors d'un changement. | Responsable technique ; personne à désigner | Après accord | Version, configuration et stockage approuvés. | À valider |
