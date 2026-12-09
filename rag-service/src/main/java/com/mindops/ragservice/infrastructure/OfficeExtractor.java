@@ -11,7 +11,8 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.io.RandomAccessReadBuffer;
+import org.apache.pdfbox.pdfparser.PDFParser;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -23,12 +24,15 @@ final class OfficeExtractor {
     private static final int MAX_ENTRIES = 256;
 
     String pdf(byte[] bytes) throws IOException {
-        try (PDDocument document = Loader.loadPDF(bytes)) {
+        requirePdfEndMarker(bytes);
+        try (RandomAccessReadBuffer source = new RandomAccessReadBuffer(bytes);
+             PDDocument document = new PDFParser(source).parse(false)) {
             if (document.isEncrypted() || document.getNumberOfPages() > 100
                     || document.getDocumentCatalog().getAcroForm() != null
                     || document.getDocumentCatalog().getNames() != null) {
                 throw invalid();
             }
+
             int decoded = 0;
             for (PDPage page : document.getPages()) {
                 if (!page.getAnnotations().isEmpty()
@@ -51,6 +55,23 @@ final class OfficeExtractor {
             BoundedWriter writer = new BoundedWriter();
             new PDFTextStripper().writeText(document, writer);
             return writer.toString();
+        }
+    }
+
+    private void requirePdfEndMarker(byte[] bytes) {
+        int end = bytes.length;
+        while (end > 0 && (bytes[end - 1] == '\r' || bytes[end - 1] == '\n'
+                || bytes[end - 1] == ' ' || bytes[end - 1] == '\t')) {
+            end--;
+        }
+        byte[] marker = {'%', '%', 'E', 'O', 'F'};
+        if (end < marker.length) {
+            throw invalid();
+        }
+        for (int i = 0; i < marker.length; i++) {
+            if (bytes[end - marker.length + i] != marker[i]) {
+                throw invalid();
+            }
         }
     }
 

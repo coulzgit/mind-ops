@@ -4,10 +4,10 @@ import java.util.regex.Pattern;
 
 public final class SecretDetector {
     private static final Pattern MARKERS = Pattern.compile(
-            "(?i)-----BEGIN (?:[A-Z ]* )?PRIVATE KEY-----"
-                    + "|\\bbearer\\s+\\S+"
+            "(?i)-----BEGIN (?:(?!PRIVATE KEY-----)[A-Z ])*+PRIVATE KEY-----"
+                    + "|\\bbearer\\s++\\S++"
                     + "|\\b(?:password|passwd|mot_de_passe|api[_-]?key|secret|token)"
-                    + "\\s*[\"']?\\s*[:=]\\s*[\"']?\\S+");
+                    + "\\s*+[\"']?\\s*+[:=]\\s*+[\"']?\\S++");
 
     public void verify(String text) {
         if (MARKERS.matcher(text).find()) {

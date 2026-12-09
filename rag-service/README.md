@@ -20,6 +20,9 @@ est un contrat : le futur appelant doit vérifier l'identité, les rôles et les
 périmètres avant de le construire ; il ne faut jamais y copier directement
 une entrée non authentifiée. La révocation des jetons et la mise à jour des
 fragments après modification des ACL ne sont pas implémentées.
+Le catalogue est un instantané chargé à sa construction : il ne recharge pas
+les ACL modifiées. Un futur service de longue durée devra définir leur
+actualisation et l'invalidation des fragments avant toute exposition.
 
 Assembler `TrustedSourceCatalog` avec `ai/rag/sources.tsv` et
 `LocalDocumentReader` avec `ai/rag/sources/`, puis fournir un `SecretDetector`,
@@ -36,9 +39,14 @@ Le lecteur borne les fichiers à 2 Mio et refuse les liens symboliques finaux.
 L'extraction accepte UTF-8, XML sans DTD ni accès externe, CSV, YAML sûr et un
 sous-ensemble PDF/DOCX : PDF chiffrés, avec formulaires, annotations ou objets
 externes, et DOCX avec objets ou médias embarqués sont notamment rejetés. Les
-archives DOCX sont bornées en taille décompressée et nombre d'entrées. La
+PDF sont analysés en mode strict et doivent se terminer par `%%EOF` (suivi
+éventuellement d'espaces ou de fins de ligne) ; cela rejette notamment les
+troncatures testées, sans garantir l'intégrité de tous les PDF.
+Les archives DOCX sont bornées en taille décompressée et nombre d'entrées. La
 sortie est bornée à 8 388 608 unités de code UTF-16 ; la détection des marqueurs de secrets
-n'est pas exhaustive. Un format riche peut contenir des informations que son
+n'est pas exhaustive. Les noms sensibles connus dans les éléments et attributs
+XML, les clés YAML, la première ligne CSV et la première colonne des lignes CSV
+sont rejetés, même si leur valeur est vide. Un format riche peut contenir des informations que son
 extracteur ne rend pas : la complétude d'extraction générale et la détection de
 toutes les données interdites ne sont pas garanties. Réviser chaque nouvelle
 source synthétique et ses résultats avant approbation ; ne pas utiliser ce POC
@@ -53,7 +61,7 @@ génération ou transmission cloud n'est effectuée.
 Tests ciblés sous Java 21 :
 
 ```powershell
-.\mvnw.cmd -pl rag-service '-Dtest=IngestDocumentTest,LocalIngestionTest' test --batch-mode --no-transfer-progress
+.\mvnw.cmd -pl rag-service '-Dtest=IngestDocumentTest,LocalIngestionTest,SecretDetectorLimitsTest' test --batch-mode --no-transfer-progress
 ```
 
 Depuis la racine du dépôt, vérifier le module avec Java 21 :
