@@ -1,7 +1,7 @@
-# id|uri|version|source-date (or -)|environment|service|roles|sha256
-runbook-md-01|ai/rag/sources/runbook-synthetique.md|1|-|poc|rag-service|MINDOPS_VIEWER,MINDOPS_OPERATOR,MINDOPS_ADMIN|c3bbdb72a64012e01a578f133f72d2e7198c947497f735ea19d330bc929991cb
-note-pdf-01|ai/rag/sources/note-technique-synthetique.pdf|1|-|poc|rag-service|MINDOPS_VIEWER,MINDOPS_OPERATOR,MINDOPS_ADMIN|a5a60ec6fe5e8c7745a58b98de1faa861f792bd0692d4ab2416f46f919d8a0b4
-procedure-docx-01|ai/rag/sources/procedure-synthetique.docx|1|-|poc|rag-service|MINDOPS_OPERATOR,MINDOPS_ADMIN|84909abe6d354535a07d95f9d846661cdfe0c5df4754070e0174644341655d52
-incidents-xml-01|ai/rag/sources/incidents-synthetiques.xml|1|-|poc|rag-service|MINDOPS_VIEWER,MINDOPS_OPERATOR,MINDOPS_ADMIN|2948aa13f7792a0028100ca818dcc38926f504ed3573bae28cc5f591d2b9169e
-alertes-csv-01|ai/rag/sources/alertes-synthetiques.csv|1|-|poc|rag-service|MINDOPS_OPERATOR,MINDOPS_ADMIN|025df8cc64db8f023aa86f62647934eb0225ca641ce6246b275da04dd3e5d09a
-parametres-yml-01|ai/rag/sources/parametres-synthetiques.yml|1|-|poc|rag-service|MINDOPS_ADMIN|614b5c32c66f3f5d5c379b0f7021b9412a34e350d87a406935c55d5f13a06966
+# id|storage-key|version|source-date (or -)|environment|service|roles|sha256
+runbook-md-01|runbook-synthetique.md|1|-|poc|rag-service|MINDOPS_VIEWER,MINDOPS_OPERATOR,MINDOPS_ADMIN|c3bbdb72a64012e01a578f133f72d2e7198c947497f735ea19d330bc929991cb
+note-pdf-01|note-technique-synthetique.pdf|1|-|poc|rag-service|MINDOPS_VIEWER,MINDOPS_OPERATOR,MINDOPS_ADMIN|a5a60ec6fe5e8c7745a58b98de1faa861f792bd0692d4ab2416f46f919d8a0b4
+procedure-docx-01|procedure-synthetique.docx|1|-|poc|rag-service|MINDOPS_OPERATOR,MINDOPS_ADMIN|84909abe6d354535a07d95f9d846661cdfe0c5df4754070e0174644341655d52
+incidents-xml-01|incidents-synthetiques.xml|1|-|poc|rag-service|MINDOPS_VIEWER,MINDOPS_OPERATOR,MINDOPS_ADMIN|2948aa13f7792a0028100ca818dcc38926f504ed3573bae28cc5f591d2b9169e
+alertes-csv-01|alertes-synthetiques.csv|1|-|poc|rag-service|MINDOPS_OPERATOR,MINDOPS_ADMIN|025df8cc64db8f023aa86f62647934eb0225ca641ce6246b275da04dd3e5d09a
+parametres-yml-01|parametres-synthetiques.yml|1|-|poc|rag-service|MINDOPS_ADMIN|614b5c32c66f3f5d5c379b0f7021b9412a34e350d87a406935c55d5f13a06966

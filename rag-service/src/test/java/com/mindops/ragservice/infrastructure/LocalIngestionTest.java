@@ -143,7 +143,7 @@ class LocalIngestionTest {
     @Test
     void rejectsOversizeFilesBeforeExtraction() throws Exception {
         Files.write(temp.resolve("large.md"), new byte[2 * 1024 * 1024 + 1]);
-        var source = new Source("large", "ai/rag/sources/large.md", "1", null,
+        var source = new Source("large", "large.md", "1", null,
                 "poc", "rag-service", Set.of("MINDOPS_ADMIN"), "0".repeat(64));
         assertThatThrownBy(() -> new LocalDocumentReader(temp).read(source))
                 .isInstanceOf(IngestionException.class)
@@ -153,7 +153,7 @@ class LocalIngestionTest {
     @Test
     void rejectsModifiedSourceWithoutReadingItsContentsIntoFragments() throws Exception {
         Files.writeString(temp.resolve("runbook.md"), "modified document");
-        var source = new Source("runbook", "ai/rag/sources/runbook.md", "1", null,
+        var source = new Source("runbook", "runbook.md", "1", null,
                 "poc", "rag-service", Set.of("MINDOPS_ADMIN"), "0".repeat(64));
         assertThatThrownBy(() -> new LocalDocumentReader(temp).read(source))
                 .isInstanceOf(IngestionException.class)
@@ -163,7 +163,7 @@ class LocalIngestionTest {
     @Test
     void rejectsAmbiguousCatalog() throws Exception {
         Path manifest = temp.resolve("sources.tsv");
-        String entry = "one|ai/rag/sources/a.md|1|-|poc|rag-service|MINDOPS_ADMIN|" + "0".repeat(64) + "\n";
+        String entry = "one|a.md|1|-|poc|rag-service|MINDOPS_ADMIN|" + "0".repeat(64) + "\n";
         Files.writeString(manifest, entry + entry);
         assertThatThrownBy(() -> new TrustedSourceCatalog(manifest))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -204,7 +204,7 @@ class LocalIngestionTest {
         byte[] bytes = "a".repeat(2 * 1024 * 1024).getBytes(StandardCharsets.UTF_8);
         Files.write(temp.resolve("boundary.md"), bytes);
         String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-        var source = new Source("boundary", "ai/rag/sources/boundary.md", "1", null,
+        var source = new Source("boundary", "boundary.md", "1", null,
                 "poc", "rag-service", Set.of("MINDOPS_ADMIN"), hash);
         var reader = new LocalDocumentReader(temp);
         assertThat(reader.read(source)).hasSize(2 * 1024 * 1024);
@@ -218,12 +218,12 @@ class LocalIngestionTest {
     void rejectsInvalidAclAndDuplicateSourceUriInCatalog() throws Exception {
         Path manifest = temp.resolve("sources.tsv");
         String hash = "0".repeat(64);
-        Files.writeString(manifest, "one|ai/rag/sources/a.md|1|-|poc|rag-service||" + hash + "\n");
+        Files.writeString(manifest, "one|a.md|1|-|poc|rag-service||" + hash + "\n");
         assertThatThrownBy(() -> new TrustedSourceCatalog(manifest))
                 .isInstanceOf(IllegalArgumentException.class);
         Files.writeString(manifest,
-                "one|ai/rag/sources/a.md|1|-|poc|rag-service|MINDOPS_ADMIN|" + hash + "\n"
-                + "two|ai/rag/sources/a.md|1|-|poc|rag-service|MINDOPS_VIEWER|" + hash + "\n");
+                "one|a.md|1|-|poc|rag-service|MINDOPS_ADMIN|" + hash + "\n"
+                + "two|a.md|1|-|poc|rag-service|MINDOPS_VIEWER|" + hash + "\n");
         assertThatThrownBy(() -> new TrustedSourceCatalog(manifest))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Ambiguous trusted source configuration");

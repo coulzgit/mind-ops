@@ -8,7 +8,7 @@ public record Source(String id, String uri, String version, LocalDate sourceDate
                      String environment, String service, Set<String> roles, String sha256) {
     public Source {
         if (id == null || !id.matches("[a-z0-9-]{1,80}")
-                || uri == null || !uri.matches("ai/rag/sources/[a-z0-9.-]{1,100}")
+                || uri == null || !uri.matches("[a-z0-9](?:[a-z0-9._-]{0,98}[a-z0-9])?")
                 || version == null || !version.matches("[a-zA-Z0-9._-]{1,80}")
                 || environment == null || environment.isBlank()
                 || service == null || service.isBlank()

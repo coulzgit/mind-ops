@@ -137,6 +137,13 @@ service `rag-service`. Les rôles sont explicites, sans héritage implicite.
 | `parametres-yml-01` | `ai/rag/sources/parametres-synthetiques.yml` | `MINDOPS_ADMIN` |
 
 La liste est déclarée dans `ai/rag/sources.tsv`, avec une empreinte par fichier.
+Ces URI identifient les exemples versionnés dans le dépôt. Pour l'ingestion,
+le catalogue emploie désormais une clé de stockage plate (le nom du fichier) :
+le dossier local peut être externe et configuré, par exemple `D:\sources`.
+Les exemples restent dans Git ; le stockage externe n'est pas renseigné
+automatiquement. Les adaptateurs Google Drive, S3 et Backblaze B2 ne sont pas
+encore implémentés. Le catalogue et les droits restent de confiance et doivent
+être protégés, y compris lorsqu'ils sont externalisés.
 Les exemples et extracteurs ne démontrent pas la sûreté ou la complétude
 générale des formats ; leurs limites sont précisées dans `rag-service/README.md`.
 Une extension seule ne prouve pas le format.

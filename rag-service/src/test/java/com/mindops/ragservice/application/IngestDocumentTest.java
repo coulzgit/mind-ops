@@ -18,7 +18,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class IngestDocumentTest {
-    private static final Source SOURCE = new Source("runbook-md-01", "ai/rag/sources/runbook-synthetique.md",
+    private static final Source SOURCE = new Source("runbook-md-01", "runbook-synthetique.md",
             "1", null, "poc", "rag-service", Set.of("MINDOPS_VIEWER", "MINDOPS_ADMIN"), "0".repeat(64));
     private static final VerifiedIdentity VIEWER =
             new VerifiedIdentity("poc", "rag-service", Set.of("MINDOPS_VIEWER"));
@@ -91,7 +91,7 @@ class IngestDocumentTest {
 
     @Test
     void preservesDistinctSourceAndIngestionDatesAndFragmentPositions() {
-        Source dated = new Source("dated", "ai/rag/sources/dated.md", "v2", LocalDate.of(2025, 6, 12),
+        Source dated = new Source("dated", "dated.md", "v2", LocalDate.of(2025, 6, 12),
                 "poc", "rag-service", Set.of("MINDOPS_VIEWER"), "0".repeat(64));
         IngestDocument ingestion = new IngestDocument(id -> Optional.of(dated), source -> "abcdef",
                 new SecretDetector(), new TextChunker(4), CLOCK);

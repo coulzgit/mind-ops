@@ -2,8 +2,8 @@
 
 Ce module prépare les dépendances Spring AI 2.0.3, Ollama et pgvector dans
 le réacteur Maven Mind Ops, avec Java 21 et Spring Boot 4.1.1 hérités du
-parent. Le module contient un pipeline Java d'ingestion en mémoire, mais n'est
-pas assemblé dans `core-service` : il n'active ni modèle ni stockage.
+parent. Le pipeline d'ingestion en mémoire est assemblé dans `core-service`
+uniquement sur activation explicite ; il n'active ni modèle ni indexation.
 
 Le choix provisoire du POC a depuis basculé vers Gemini cloud : les dépendances
 et tests Ollama décrits ci-dessous sont historiques, pas une intégration Gemini.
@@ -24,11 +24,39 @@ Le catalogue est un instantané chargé à sa construction : il ne recharge pas
 les ACL modifiées. Un futur service de longue durée devra définir leur
 actualisation et l'invalidation des fragments avant toute exposition.
 
-Assembler `TrustedSourceCatalog` avec `ai/rag/sources.tsv` et
-`LocalDocumentReader` avec `ai/rag/sources/`, puis fournir un `SecretDetector`,
-un `TextChunker(1000)` et une `Clock` au cas d'utilisation. La configuration
-versionnée constitue la source de confiance des droits, chemins, versions et
-empreintes SHA-256 ; elle doit être protégée et revue avec les fichiers.
+Les six exemples synthétiques et leur catalogue restent versionnés pour les
+tests. Pour le POC, copier les six exemples de `ai/rag/sources/` dans un dossier
+externe préalablement créé et protégé, par exemple `D:\sources`, sans écraser
+de fichiers existants. Depuis la racine du dépôt, configurer puis démarrer :
+
+```powershell
+$env:MINDOPS_RAG_INGESTION_ENABLED = 'true'
+$env:MINDOPS_RAG_INGESTION_SOURCE_DIRECTORY = 'D:\sources'
+$env:MINDOPS_RAG_INGESTION_CATALOG = (Resolve-Path 'ai\rag\sources.tsv').Path
+.\mvnw.cmd -pl core-service -am package -DskipTests
+java -jar .\core-service\target\core-service-1.0.0.jar
+```
+
+Le catalogue peut aussi être placé hors du dépôt : il doit alors être protégé
+et approuvé indépendamment. Il constitue la source de confiance des droits,
+clés de stockage, versions et empreintes SHA-256 et doit être revu avec les fichiers.
+Sans activation, aucun dossier ou catalogue n'est chargé. Lorsque l'ingestion
+est activée, des chemins manquants ou invalides font échouer le démarrage.
+La configuration est lue au démarrage, pas à chaud. Il n'existe pas encore
+d'endpoint d'ingestion : le cas d'utilisation reste réservé à un appelant de
+confiance.
+Les propriétés Spring équivalentes sont `mindops.rag.ingestion.enabled`,
+`mindops.rag.ingestion.source-directory` et `mindops.rag.ingestion.catalog`.
+
+La colonne `storage-key` est un nom de fichier plat en minuscules ASCII
+(lettres, chiffres, point, tiret et souligné), indépendant du dossier
+externe ; elle remplace l'ancienne URI relative au dépôt. Les fragments portent
+désormais cette clé logique. Pour un autre stockage, un adaptateur
+`DocumentStorage` peut fournir le flux ; `StoredDocumentReader` conserve les
+contrôles de taille, empreinte et extraction. Google Drive, S3 et Backblaze B2
+ne sont pas implémentés ; leurs autorisations, identifiants, mapping des clés et
+contrats devront être définis avant leur utilisation.
+
 Toute modification d'un fichier impose de réviser la version et l'empreinte.
 Les empreintes protègent l'identité du contenu, pas sa confidentialité ni la
 validité d'une approbation. Les fins de ligne des sources textuelles sont fixées
@@ -61,7 +89,7 @@ génération ou transmission cloud n'est effectuée.
 Tests ciblés sous Java 21 :
 
 ```powershell
-.\mvnw.cmd -pl rag-service '-Dtest=IngestDocumentTest,LocalIngestionTest,SecretDetectorLimitsTest' test --batch-mode --no-transfer-progress
+.\mvnw.cmd -pl rag-service '-Dtest=IngestDocumentTest,LocalIngestionTest,SecretDetectorLimitsTest,RagIngestionConfigurationTest' test --batch-mode --no-transfer-progress
 ```
 
 Depuis la racine du dépôt, vérifier le module avec Java 21 :

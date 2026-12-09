@@ -1,0 +1,129 @@
+package com.mindops.ragservice.infrastructure;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.mindops.ragservice.application.IngestDocument;
+import com.mindops.ragservice.application.IngestionException;
+import com.mindops.ragservice.application.Source;
+import com.mindops.ragservice.application.VerifiedIdentity;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.Map;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.core.env.SystemEnvironmentPropertySource;
+
+class RagIngestionConfigurationTest {
+    @TempDir Path temp;
+    private final ApplicationContextRunner context = new ApplicationContextRunner()
+            .withUserConfiguration(RagIngestionConfiguration.class);
+    private final byte[] content = "synthetic example".getBytes(StandardCharsets.UTF_8);
+
+    @Test
+    void disabledByDefault() {
+        context.run(app -> assertThat(app).doesNotHaveBean(IngestDocument.class));
+    }
+
+    @Test
+    void ingestsFromConfiguredExternalDirectory() throws Exception {
+        Path directory = Files.createDirectory(temp.resolve("external"));
+        Files.write(directory.resolve("example.md"), content);
+        Path catalog = catalog();
+        context.withPropertyValues("mindops.rag.ingestion.enabled=true",
+                "mindops.rag.ingestion.catalog=" + catalog,
+                "mindops.rag.ingestion.source-directory=" + directory)
+                .run(app -> {
+                    assertThat(app).hasNotFailed().hasSingleBean(IngestDocument.class);
+                    var identity = new VerifiedIdentity("poc", "rag-service", Set.of("MINDOPS_ADMIN"));
+                    assertThat(app.getBean(IngestDocument.class).ingest("example", identity))
+                            .singleElement().satisfies(fragment -> {
+                                assertThat(fragment.text()).isEqualTo("synthetic example");
+                                assertThat(fragment.source().uri()).isEqualTo("example.md");
+                            });
+                });
+    }
+
+    @Test
+    void acceptsEnvironmentVariableNames() throws Exception {
+        Path directory = Files.createDirectory(temp.resolve("external"));
+        Path catalog = catalog();
+        context.withInitializer(app -> app.getEnvironment().getPropertySources().addFirst(
+                new SystemEnvironmentPropertySource("testEnv", Map.of(
+                        "MINDOPS_RAG_INGESTION_ENABLED", "true",
+                        "MINDOPS_RAG_INGESTION_SOURCE_DIRECTORY", directory.toString(),
+                        "MINDOPS_RAG_INGESTION_CATALOG", catalog.toString()))))
+                .run(app -> assertThat(app).hasNotFailed().hasSingleBean(IngestDocument.class));
+    }
+
+    @Test
+    void customStorageUsesSameIntegrityAndExtractionChecks() throws Exception {
+        Path catalog = catalog();
+        DocumentStorage storage = key -> new ByteArrayInputStream(content);
+        context.withBean(DocumentStorage.class, () -> storage)
+                .withPropertyValues("mindops.rag.ingestion.enabled=true",
+                        "mindops.rag.ingestion.catalog=" + catalog)
+                .run(app -> {
+                    assertThat(app).hasNotFailed().hasSingleBean(IngestDocument.class);
+                    var identity = new VerifiedIdentity("poc", "rag-service", Set.of("MINDOPS_ADMIN"));
+                    assertThat(app.getBean(IngestDocument.class).ingest("example", identity)).hasSize(1);
+                });
+        Source wrongHash = new Source("example", "example.md", "1", null,
+                "poc", "rag-service", Set.of("MINDOPS_ADMIN"), "0".repeat(64));
+        assertThatThrownBy(() -> new StoredDocumentReader(storage).read(wrongHash))
+                .isInstanceOf(IngestionException.class)
+                .hasMessage("Ingestion rejected: INVALID_DOCUMENT");
+    }
+
+    @Test
+    void enabledWithoutExistingDirectoryFailsStartup() throws Exception {
+        context.withPropertyValues("mindops.rag.ingestion.enabled=true",
+                "mindops.rag.ingestion.catalog=" + catalog(),
+                "mindops.rag.ingestion.source-directory=" + temp.resolve("missing"))
+                .run(app -> assertThat(app).hasFailed());
+    }
+
+    @Test
+    void rejectsAbsoluteAndTraversingKeys() {
+        for (String key : new String[]{"../example.md", "/example.md", "C:\\example.md",
+                "folder/example.md", ".", "..", "example.md."}) {
+            assertThatThrownBy(() -> new Source("example", key, "1", null,
+                    "poc", "rag-service", Set.of("MINDOPS_ADMIN"), "0".repeat(64)))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+    }
+
+    @Test
+    void storageFailureIsReportedWithoutLeakingProviderDetails() {
+        DocumentStorage storage = key -> { throw new IOException("private-provider-details"); };
+        Source source = new Source("example", "example.md", "1", null,
+                "poc", "rag-service", Set.of("MINDOPS_ADMIN"), "0".repeat(64));
+        assertThatThrownBy(() -> new StoredDocumentReader(storage).read(source))
+                .isInstanceOf(IngestionException.class)
+                .hasMessage("Ingestion rejected: INVALID_DOCUMENT")
+                .hasMessageNotContaining("private-provider-details");
+    }
+
+    @Test
+    void rejectsDirectTraversalAttemptsOnLocalStorage() throws Exception {
+        var storage = new LocalDocumentStorage(temp);
+        assertThatThrownBy(() -> storage.open("../example.md")).isInstanceOf(IOException.class);
+    }
+
+    private Path catalog() throws Exception {
+        String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
+        Path catalog = temp.resolve("catalog.tsv");
+        Files.writeString(catalog, "example|example.md|1|-|poc|rag-service|MINDOPS_ADMIN|" + hash + "\n");
+        return catalog;
+    }
+}
