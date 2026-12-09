@@ -1,9 +1,11 @@
 package com.logops.coreservice;
 
+import com.mindops.ragservice.infrastructure.RagIngestionConfiguration;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.context.annotation.Import;
 
 @SpringBootApplication(scanBasePackages = {
         "com.logops.coreservice",
@@ -12,6 +14,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @EntityScan(basePackages = "com.logops.logservice.infrastructure.persistence.entity")
 @EnableJpaRepositories(basePackages =
         "com.logops.logservice.infrastructure.persistence.repository")
+@Import(RagIngestionConfiguration.class)
 public class CoreServiceApplication {
 
     public static void main(String[] args) {

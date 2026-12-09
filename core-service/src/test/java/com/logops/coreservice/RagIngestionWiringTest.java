@@ -1,0 +1,34 @@
+package com.logops.coreservice;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.mindops.ragservice.application.IngestDocument;
+import com.mindops.ragservice.application.VerifiedIdentity;
+
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.util.ClassUtils;
+
+@SpringBootTest(properties = {
+        "mindops.rag.ingestion.enabled=true",
+        "mindops.rag.ingestion.source-directory=../ai/rag/sources",
+        "mindops.rag.ingestion.catalog=../ai/rag/sources.tsv"
+})
+class RagIngestionWiringTest {
+    @Autowired IngestDocument ingestion;
+
+    @Test
+    void enablesConfiguredIngestionInCore() {
+        var identity = new VerifiedIdentity("poc", "rag-service", Set.of("MINDOPS_ADMIN"));
+        assertThat(ingestion.ingest("runbook-md-01", identity))
+                .isNotEmpty()
+                .anySatisfy(fragment -> assertThat(fragment.text()).contains("Runbook synthétique"));
+        assertThat(ClassUtils.isPresent("org.springframework.ai.ollama.OllamaChatModel",
+                getClass().getClassLoader())).isFalse();
+        assertThat(ClassUtils.isPresent("org.springframework.ai.vectorstore.pgvector.PgVectorStore",
+                getClass().getClassLoader())).isFalse();
+    }
+}
