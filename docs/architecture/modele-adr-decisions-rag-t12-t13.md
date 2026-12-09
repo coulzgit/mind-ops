@@ -200,12 +200,12 @@ mindops:
 |---|---|---|
 | Spring Boot et Spring AI | La [documentation officielle Spring AI](https://docs.spring.io/spring-ai/reference/getting-started.html) indique que Spring AI 2.0.x prend en charge Spring Boot 4.0.x et 4.1.x. Cela appuie la combinaison proposée, sans prouver le fonctionnement de notre application. | Documenté au niveau des familles de versions. |
 | Java 21, Spring Boot 4.1.1, Spring AI 2.0.3 | Sur la branche du socle associée à la [PR #31](https://github.com/coulzgit/mind-ops/pull/31), `.\mvnw.cmd test-compile --batch-mode --no-transfer-progress` a réussi et `.\mvnw.cmd -pl rag-service dependency:tree '-Dincludes=org.springframework.ai' --batch-mode --no-transfer-progress` a résolu les dépendances Spring AI 2.0.3. | Résolution obtenue ; aucun code RAG à compiler et aucune preuve de compatibilité à l'exécution. |
-| Démarrage et intégrations | Tester le démarrage ciblé avec les versions exactes, puis les adaptateurs Ollama et pgvector séparément lorsque leur intégration est autorisée et dans le périmètre. Consigner commandes, environnement et résultats. | À réaliser ; aucun démarrage Spring AI, appel Ollama ou connexion pgvector n'a été validé par les vérifications ci-dessus. |
+| Démarrage et intégrations | Sous Java 21.0.6, `.\mvnw.cmd -pl rag-service -am test --batch-mode --no-transfer-progress` démarre un contexte Spring Boot 4.1.1 / Spring AI 2.0.3 avec JDBC simulé et vérifie un échange HTTP d'embedding avec un serveur Ollama simulé. | Deux tests réussis ; deux tests locaux d'intégration ignorés en l'absence de configuration. Aucun appel à un service Ollama réel ni connexion pgvector réelle validé. |
 | Modèles et extension pgvector | Vérifier versions, tags et digests, dimensions effectives des embeddings, licence, ressources et compatibilité avec la configuration de stockage retenue. | À vérifier ; ne pas inventer les versions ni les dimensions. |
 
-Le socle de la PR #31 est distinct de la branche portant ce document. Avant de
-retenir une combinaison, conserver les sources officielles et les résultats des
-tests associés ; ne pas confondre résolution Maven et compatibilité fonctionnelle.
+Le socle de la PR #31 est intégré au dépôt. Avant de retenir une combinaison,
+conserver les sources officielles et les résultats des tests associés ; ne pas
+confondre démarrage isolé et compatibilité fonctionnelle avec les services réels.
 
 ## Matrice de décisions et d'approbations
 
