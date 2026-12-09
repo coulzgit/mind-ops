@@ -16,8 +16,9 @@ les choix, ni la réalisation des tâches.
 - Dérogation approuvée le 2026-12-09 en conversation : T13 peut commencer avec
   T12 approuvée provisoirement ; T12 reste ouverte jusqu'aux essais réels
   réalisés pendant T13 et à leur approbation finale.
-- Périmètre approuvé : POC d'apprentissage local avec données synthétiques,
-  stockage local et modèles locaux via Ollama ; aucun flux cloud pendant le POC.
+- Périmètre approuvé : POC d'apprentissage avec données strictement synthétiques,
+  stockage local et modèles Gemini cloud. Ce choix remplace les candidats
+  Ollama locaux, indisponibles faute de ressources locales.
 - Hors périmètre : ingestion de données réelles, achat de services et
   implémentation dans le cadre de ce document. Le pipeline T13 exclut les
   embeddings, la recherche et la génération ; des essais techniques isolés
@@ -42,35 +43,40 @@ décider sont indiqués ci-dessous.
 | Axe | Proposition et bénéfice | Alternative et compromis | Questions ouvertes |
 |---|---|---|---|
 | Sources | Documents synthétiques approuvés uniquement : faux runbooks, notes techniques et jeux de test multi-formats, sans données réelles ni données sensibles de production. | Documents internes ou de production : plus représentatifs, mais autorisations, confidentialité et expurgation plus complexes. | Créer les sources nominatives approuvées et valider les extracteurs ; tout connecteur réel exige une décision distincte. |
-| Embeddings | Évaluer [EmbeddingGemma via Ollama](https://ollama.com/library/embeddinggemma) localement, derrière un port interchangeable. | Fournisseur cloud, par exemple `text-embedding-3-small` : nécessite approbation préalable des flux et coûts ; aucun modèle cloud retenu. | Vérifier versions, dimension, conditions d'utilisation, ressources et qualité en français avant sélection. |
+| Embeddings | `gemini-embedding-001`, dimension demandée de 768, derrière un port interchangeable. | [EmbeddingGemma via Ollama](https://ollama.com/library/embeddinggemma) local : évite le transfert cloud, mais les ressources locales sont insuffisantes. | Vérifier disponibilité gratuite, conditions, dimension effective, compatibilité pgvector et qualité en français. |
 | Stockage | PostgreSQL avec pgvector en local : réutilisation d'un composant connu. | Moteur vectoriel dédié : fonctionnalités et dimensionnement distincts, mais infrastructure supplémentaire. | Version de l'extension, capacités locales, migration et contrôle d'accès ; réévaluer si volume ou latence l'exigent. |
-| Génération | Démarrer localement via Ollama derrière un port interchangeable ; [Qwen3 4B](https://ollama.com/library/qwen3:4b) est un candidat selon les ressources disponibles. | Fournisseur cloud : nécessite approbation préalable des flux et coûts ; aucun modèle cloud retenu. | Vérifier versions, licence ou conditions d'utilisation, ressources, limites de contexte et qualité des réponses et citations. |
+| Génération | `gemini-2.5-flash` derrière un port interchangeable : température 0,2, 2 048 tokens de sortie maximum, un candidat. | [Qwen3 4B via Ollama](https://ollama.com/library/qwen3:4b) local : évite le transfert cloud, mais les ressources locales sont insuffisantes. | Vérifier disponibilité gratuite, conditions d'utilisation, limites et qualité des réponses et citations. |
 | Architecture Java | Java 21 pour le module RAG, avec Spring AI dans les adaptateurs ; `core-service` reste dédié à l'assemblage. | Intégration directe des SDK dans les cas d'utilisation : moins d'indirection, mais dépendance aux fournisseurs et tests moins isolés. | Vérifier les versions retenues et les responsabilités des ports et adaptateurs. |
 | Accès | Source unique des droits : configuration de confiance non secrète, versionnée et protégée, associée à `sourceUri` ou `documentId` ; refus par défaut et filtrage avant constitution du contexte. | Confiance dans les métadonnées des documents ou filtrage après génération : plus simple, mais ne protège pas les contenus interdits. | Autorité d'attribution des identités et mécanisme de révocation effective à définir. |
 
-Le POC local prévoit **0 € de budget cloud et aucun flux cloud** ; ce montant
-n'exclut pas les coûts matériels ou énergétiques locaux. Tout passage au cloud
-nécessite une approbation explicite préalable du fournisseur, des données et
-du budget. La région devra être alignée sur l'hébergement et la conformité
-retenus ; la rétention devra être limitée au strict nécessaire, sans conservation
-prolongée des prompts ou documents, selon des conditions vérifiées.
+Le budget cloud approuvé est de **0 €**, offre gratuite uniquement et sous
+réserve d'éligibilité. Une alerte budgétaire ne garantit pas l'absence de frais.
+L'utilisateur autorise uniquement les questions, contextes et fragments
+strictement synthétiques, sans données personnelles, confidentielles, réelles
+ou secrets : les embeddings recevraient fragments et questions, la génération
+questions et contexte. Aucun appel réel avant vérification de l'éligibilité
+gratuite et des conditions applicables au compte ; en cas de doute, s'abstenir.
 
-Un service cloud d'embeddings recevrait les fragments et les questions ; un
-service de génération recevrait les questions et le contexte transmis. L'option
-locale évite ces transferts intentionnels, mais conserve les risques de fuite
-locale et les coûts matériels.
+Selon les [conditions Google](https://aistudio.google.com/docs/terms), le
+traitement varie notamment selon l'offre et la région : les services gratuits
+peuvent utiliser les contenus pour améliorer les produits et faire l'objet
+d'une revue humaine, sous réserve des exceptions applicables. Une journalisation
+temporaire peut exister et une région fixe n'est pas garantie. Il ne faut
+promettre ni absence de rétention ni résidence des données non vérifiée.
+La clé `GEMINI_API_KEY` reste externe à Git et n'est jamais communiquée en
+conversation. Voir aussi les [tarifs](https://aistudio.google.com/docs/pricing)
+et la [documentation embeddings](https://aistudio.google.com/docs/embeddings).
 
-Les modèles proposés sont des **candidats**, non des choix finaux. Avant de les
-retenir, vérifier leur disponibilité et leurs conditions d'utilisation, puis
+Ces choix de modèles sont **provisoires**. Avant la clôture de T12, vérifier
+leur disponibilité et leurs conditions d'utilisation, puis
 comparer sur un jeu synthétique versionné la pertinence des fragments, la
 qualité des réponses françaises, les citations et les refus hors contexte.
 Consigner les versions, les paramètres, les ressources consommées et les
 résultats ; une évaluation RAG complète ne fait pas partie de T13.
 
-L'utilisateur a approuvé en conversation le 2026-12-09 l'utilisation de ces
-candidats en local et leur téléchargement si nécessaire. Ce téléchargement
-implique un accès externe distinct ; il n'autorise aucun envoi de données du
-POC à un service cloud ni l'utilisation d'un fournisseur cloud.
+L'approbation antérieure des candidats locaux et de leur téléchargement est
+conservée comme historique ; le choix cloud synthétique et le budget de 0 €
+approuvés ensuite la remplacent pour ce POC.
 
 Le choix du fournisseur d'embeddings et celui de génération sont indépendants.
 Changer de modèle d'embeddings nécessite un index compatible distinct ou sa
@@ -89,11 +95,11 @@ reste soumise au périmètre distinct et à une tâche validée pour AnalyzerEma
 - Question et identité autorisée → recherche filtrée → contexte autorisé →
   génération avec citations ou refus explicite si le contexte est insuffisant.
 - Domaine et application restent indépendants de Spring, des SDK, de
-  PostgreSQL et d'Ollama ; les intégrations passent par des ports et adaptateurs.
+  PostgreSQL et de Gemini ; les intégrations passent par des ports et adaptateurs.
   Java est retenu pour les cas d'utilisation ; les contrats d'intégration et
   les permissions restent explicites.
 - Le module `rag-service` porte les cas d'utilisation et leurs ports ; ses
-  adaptateurs d'infrastructure intègrent Ollama et pgvector. `core-service`
+  adaptateurs d'infrastructure pourront intégrer Gemini et pgvector. `core-service`
   se limite au démarrage et à l'assemblage. Ces responsabilités sont une cible,
   pas une preuve d'implémentation.
 - Pour chaque flux, consigner le destinataire, les données transmises, les
@@ -118,7 +124,7 @@ réelles ni données sensibles de production. Les sources sont envisagées sous
 | YAML (`yml`) | Inclus dans le périmètre validé. | Encodage, analyse sûre, limites de profondeur, d'alias et de taille. |
 
 **Liste initiale approuvée par l'utilisateur en conversation le 2026-12-09** :
-six fichiers synthétiques à créer, dans l'environnement fictif `poc` et le
+six fichiers synthétiques, dans l'environnement fictif `poc` et le
 service `rag-service`. Les rôles sont explicites, sans héritage implicite.
 
 | Document ID | Source URI relative au dépôt | Rôles d'accès |
@@ -130,8 +136,10 @@ service `rag-service`. Les rôles sont explicites, sans héritage implicite.
 | `alertes-csv-01` | `ai/rag/sources/alertes-synthetiques.csv` | `MINDOPS_OPERATOR`, `MINDOPS_ADMIN` |
 | `parametres-yml-01` | `ai/rag/sources/parametres-synthetiques.yml` | `MINDOPS_ADMIN` |
 
-Cette liste autorise leur création ; elle ne prouve pas que les fichiers ou
-les extracteurs existent ou sont sûrs. Une extension seule ne prouve pas le format.
+La liste est déclarée dans `ai/rag/sources.tsv`, avec une empreinte par fichier.
+Les exemples et extracteurs ne démontrent pas la sûreté ou la complétude
+générale des formats ; leurs limites sont précisées dans `rag-service/README.md`.
+Une extension seule ne prouve pas le format.
 Le terme `docs` désigne la documentation au sens large, pas l'ancien format
 binaire Word `.doc` ; ce dernier n'est pas approuvé par cette décision.
 
@@ -183,20 +191,26 @@ document plutôt que le publier ou l'expurger automatiquement. Ne pas recopier
 le contenu détecté dans les fragments, les erreurs, les logs ou les métadonnées.
 Journaliser uniquement une référence sûre et un motif non sensible.
 
-Les contrôles, leur périmètre et leur gestion d'erreur restent à définir,
-implémenter et vérifier.
+Des contrôles de marqueurs et des erreurs sans contenu sont implémentés pour
+le POC ; leur périmètre ne garantit pas la détection de toutes les données
+interdites et doit être complété par la revue des sources synthétiques.
 Une détection automatique peut manquer des secrets ; une source synthétique
 n'est pas en soi une garantie d'absence de données sensibles. Les exemples et
 tests de détection utilisent uniquement des valeurs fictives.
 
 ### Extraction, découpage et erreurs
 
-- Découpage proposé par section, avec limites configurables et chevauchement
-  éventuel : unité de mesure, algorithme, taille maximale, chevauchement et
-  comportement sur contenu trop long **à approuver et tester**.
-- Définir les limites de taille des fichiers et des sorties, d'exécution et de
-  ressources ; refuser les formats non reconnus, documents invalides ou
-  extraction incomplète selon une politique approuvée.
+- Approbation en conversation le 2026-12-09 : fragments de 1 000 caractères
+  Unicode au maximum, sans chevauchement, en privilégiant les sections puis
+  les limites de mots. Les limites et leur application restent à tester.
+- Taille maximale de 2 Mio par fichier ; rejeter explicitement les fichiers
+  invalides, chiffrés ou impossibles à extraire complètement, ainsi que les
+  extractions dépassant les limites de sécurité. Désactiver les accès réseau et
+  les entités externes XML. Les limites des sorties et des ressources restent
+  à définir et vérifier.
+- Contrôles approuvés : rejeter les marqueurs courants de clé privée, de jeton
+  Bearer et d'affectation explicite de mot de passe, clé API ou secret. Ne
+  jamais recopier la valeur détectée. Cette détection n'est pas exhaustive.
 - Retourner une erreur explicite et traçable sans exposer de contenu ou de
   secrets ; ne pas traiter un échec comme une ingestion réussie.
 - Contrat envisagé d'un fragment : identifiant, contenu autorisé, identifiant
@@ -207,10 +221,10 @@ tests de détection utilisent uniquement des valeurs fictives.
 
 La proposition approuvée est une configuration de confiance versionnée et non
 secrète, déclarant les six sources, leurs identifiants, versions et ACL de la
-liste ci-dessus, ainsi que l'environnement et le service. Les services Ollama
-et PostgreSQL/pgvector restent locaux ; les identifiants sont fournis par des
-variables d'environnement, jamais enregistrés dans Git. Les versions et la
-dimension d'embedding seront renseignées après mesure.
+liste ci-dessus, ainsi que l'environnement et le service. PostgreSQL/pgvector
+reste local ; Gemini est cloud. Les identifiants sont fournis par des variables
+d'environnement, jamais enregistrés dans Git. La dimension demandée de 768
+reste à mesurer sur le service réel.
 
 Exemple conceptuel non exécutable : les noms de propriétés et valeurs à définir
 ne constituent ni une configuration effective ni une preuve de compatibilité.
@@ -222,8 +236,12 @@ mindops:
     environment: poc
     service: rag-service
     sources-config: a-definir
-    ollama:
-      mode: local
+    generation:
+      provider: gemini
+      model: gemini-2.5-flash
+      temperature: 0.2
+      max-output-tokens: 2048
+      candidate-count: 1
     storage:
       type: pgvector
       mode: local
@@ -232,9 +250,9 @@ mindops:
       max-size: a-definir
       overlap: a-definir
     embeddings:
-      model: a-definir
+      model: gemini-embedding-001
       version: a-definir
-      dimension: a-definir
+      dimension: 768
 ```
 
 ### Preuves de compatibilité et limites
@@ -250,12 +268,13 @@ Le socle de la PR #31 est intégré au dépôt. Avant de retenir une combinaison
 conserver les sources officielles et les résultats des tests associés ; ne pas
 confondre démarrage isolé et compatibilité fonctionnelle avec les services réels.
 
-Pendant T13, l'utilisateur a approuvé les vérifications techniques isolées
-suivantes, distinctes du pipeline d'ingestion :
-exécuter les tests locaux documentés dans `rag-service/README.md` avec un
-modèle déjà installé et une base pgvector dédiée, relever les versions et la
-dimension effective des embeddings, puis vérifier sa compatibilité avec le
-stockage. Le test pgvector actuel utilise des embeddings simulés de dimension 3
+Pendant T13, les vérifications techniques isolées prévues, distinctes du
+pipeline d'ingestion, portent désormais sur Gemini et une base pgvector locale
+dédiée : relever les versions et la dimension effective des embeddings, puis
+vérifier sa compatibilité avec le stockage. Les appels Gemini restent bloqués
+jusqu'à vérification des conditions du compte et de la gratuité ; les tests
+Ollama documentés restent historiques et ne prouvent rien sur Gemini.
+Le test pgvector actuel utilise des embeddings simulés de dimension 3
 et ne démontre pas cette compatibilité. Effectuer aussi un essai de génération
 sur une question synthétique et consigner commandes, environnement et résultats.
 Ces vérifications ne sont pas encore réalisées ; aucun test ignoré ou simulé
@@ -274,14 +293,14 @@ périmètre approuvé et une référence vérifiable. « À valider » ne vaut p
 
 | Décision à approuver | Section détaillée | Choix final proposé | Responsable proposé | Date d'approbation | Preuve attendue | Statut |
 |---|---|---|---|---|---|---|
-| Sources initiales et formats | [Sources et formats](#sources-et-formats) | Six documents synthétiques nommés, avec leurs rôles et périmètres. | Utilisateur | 2026-12-09 | Liste approuvée en conversation ; [périmètre initial](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549045378). | Liste approuvée ; fichiers à créer |
+| Sources initiales et formats | [Sources et formats](#sources-et-formats) | Six documents synthétiques nommés, avec leurs rôles et périmètres. | Utilisateur | 2026-12-09 | Liste approuvée en conversation ; [périmètre initial](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549045378). | Liste approuvée ; exemples versionnés |
 | Rôles, ACL et autorité de configuration | [Droits d'accès et provenance](#droits-daccès-et-provenance) | Configuration de confiance versionnée ; rôles JWT et clé interne bornés par environnement et service ; révocation immédiate visée. | Utilisateur | 2026-12-09 | [Confirmation des principes](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) et responsabilité POC approuvée en conversation. | Principes approuvés ; mise en œuvre et révocation à vérifier |
-| Politique de rédaction et rejet des secrets | [Politique de rédaction et traitement des secrets](#politique-de-rédaction-et-traitement-des-secrets) | Rejet des secrets ou données interdites détectés, sans recopier leur contenu ; détection non exhaustive. | Utilisateur | 2026-12-09 | Politique approuvée en conversation. | Politique approuvée ; contrôles à implémenter et vérifier |
-| Embeddings et génération : modèles et versions | [Décisions T12](#décisions-t12-à-instruire) | Ollama local ; EmbeddingGemma et Qwen3 4B candidats ; téléchargement autorisé si nécessaire. | Utilisateur | 2026-12-09 | Propositions POC approuvées en conversation ; versions, licences, ressources et évaluations à vérifier. | Candidats approuvés ; modèles exacts à vérifier |
+| Politique de rédaction et rejet des secrets | [Politique de rédaction et traitement des secrets](#politique-de-rédaction-et-traitement-des-secrets) | Rejet des secrets ou données interdites détectés, sans recopier leur contenu ; détection non exhaustive. | Utilisateur | 2026-12-09 | Politique approuvée en conversation ; tests des marqueurs dans le module RAG. | Contrôles POC implémentés ; détection non exhaustive |
+| Embeddings et génération : modèles et versions | [Décisions T12](#décisions-t12-à-instruire) | Gemini cloud : `gemini-embedding-001` en 768 dimensions demandées et `gemini-2.5-flash` aux paramètres ci-dessus. | Utilisateur | En conversation | Choix approuvés en conversation ; conditions, disponibilité, dimension effective et évaluations à vérifier. | Choix provisoires ; intégrations réelles non vérifiées |
 | Stockage | [Décisions T12](#décisions-t12-à-instruire) | PostgreSQL et pgvector en local ; index compatible distinct ou reconstruit lors d'un changement de modèle. | Utilisateur | 2026-12-09 | [Choix confirmé](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; version et configuration à vérifier. | Choix approuvé ; configuration non vérifiée |
-| Flux cloud, coûts et données autorisées | [Décisions T12](#décisions-t12-à-instruire) et [flux](#flux-et-frontières-proposés) | POC local : 0 € cloud et aucun flux cloud ; activation future uniquement après accord explicite. | Utilisateur | 2026-12-09 | [Confirmation transcrite](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; aucun fournisseur futur approuvé. | POC local approuvé ; cloud futur à approuver |
+| Flux cloud, coûts et données autorisées | [Décisions T12](#décisions-t12-à-instruire) et [flux](#flux-et-frontières-proposés) | Gemini, uniquement données strictement synthétiques et offre gratuite, budget 0 €. | Utilisateur | En conversation | Choix et flux synthétiques approuvés ; conditions et gratuité du compte à vérifier avant appel. | Approuvé sous conditions ; aucun appel réel effectué |
 | Responsabilités Java et versions compatibles | [Décisions T12](#décisions-t12-à-instruire) et [compatibilité](#preuves-de-compatibilité-et-limites) | Java 21 et Spring AI ; ports et adaptateurs dans le module RAG, assemblage dans core-service. | Utilisateur | 2026-12-09 | Démarrage isolé avec doubles réussi ; services réels non vérifiés. | Orientation approuvée ; compatibilité réelle à vérifier |
-| Extraction et limites de découpage T13 | [Extraction, découpage et erreurs](#extraction-découpage-et-erreurs) | Découpage par sections proposé ; fixer et tester les valeurs après essais. | Utilisateur | Après accord | Limites et comportement de dépassement à approuver ; résultats à produire lors de T13. | À valider |
+| Extraction et limites de découpage T13 | [Extraction, découpage et erreurs](#extraction-découpage-et-erreurs) | Fragments de 1 000 caractères Unicode maximum sans chevauchement ; fichiers limités à 2 Mio et rejet des marqueurs de secrets approuvés. | Utilisateur | 2026-12-09 | Paramètres approuvés en conversation ; tests et limites décrits dans `rag-service/README.md`. | Contrôles POC implémentés ; complétude générale non garantie |
 
 La liste des sources initiales et la politique de rédaction ont été approuvées
 distinctement. T12 reste partiellement validée : après les vérifications,
@@ -303,5 +322,6 @@ approbation finale.
 | T13 — refus explicite | Tests de document invalide ou non autorisé avec erreur traçable sans contenu sensible. |
 | T13 — limites et secrets | Tests des limites approuvées de découpage et de l'absence des valeurs secrètes fictives utilisées dans les sorties, sans prétendre détecter tous les secrets. |
 
-Les éléments de preuve de T13 seront produits lors de son implémentation ; ce
-modèle ne constitue ni un pipeline ni une validation de ses tests.
+Ce modèle ne constitue ni une validation complète de T13 ni une preuve de
+compatibilité des services réels ; les résultats des tests doivent être
+examinés séparément.

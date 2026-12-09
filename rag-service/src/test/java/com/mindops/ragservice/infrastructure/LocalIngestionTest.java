@@ -1,0 +1,146 @@
+package com.mindops.ragservice.infrastructure;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.mindops.ragservice.application.IngestDocument;
+import com.mindops.ragservice.application.IngestionException;
+import com.mindops.ragservice.application.SecretDetector;
+import com.mindops.ragservice.application.Source;
+import com.mindops.ragservice.application.TextChunker;
+import com.mindops.ragservice.application.VerifiedIdentity;
+
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.encryption.AccessPermission;
+import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class LocalIngestionTest {
+    @TempDir Path temp;
+    private final DocumentExtractor extractor = new DocumentExtractor();
+
+    @Test
+    void ingestsAllApprovedExamplesWithTrustedMetadata() throws Exception {
+        Path root = Path.of("..").toAbsolutePath().normalize();
+        var catalog = new TrustedSourceCatalog(root.resolve("ai/rag/sources.tsv"));
+        var reader = new LocalDocumentReader(root.resolve("ai/rag/sources"));
+        var ingestion = new IngestDocument(catalog, reader, new SecretDetector(), new TextChunker(1000), Clock.systemUTC());
+        var admin = new VerifiedIdentity("poc", "rag-service", Set.of("MINDOPS_ADMIN"));
+        var expected = Map.of(
+                "runbook-md-01", "Runbook synthétique",
+                "note-pdf-01", "Note synthetique",
+                "procedure-docx-01", "Procedure synthetique",
+                "incidents-xml-01", "Latence fictive",
+                "alertes-csv-01", "alerte de démonstration",
+                "parametres-yml-01", "demonstration");
+        for (String id : List.of("runbook-md-01", "note-pdf-01", "procedure-docx-01",
+                "incidents-xml-01", "alertes-csv-01", "parametres-yml-01")) {
+            var fragments = ingestion.ingest(id, admin);
+            assertThat(fragments).isNotEmpty().allSatisfy(fragment -> {
+                assertThat(fragment.source().id()).isEqualTo(id);
+                assertThat(fragment.source().roles()).contains("MINDOPS_ADMIN");
+                assertThat(fragment.text()).isNotBlank();
+            });
+            assertThat(fragments.stream().map(fragment -> fragment.text()).reduce("", String::concat))
+                    .contains(expected.get(id));
+            if (id.equals("note-pdf-01")) {
+                assertThat(fragments.get(0).text().strip())
+                        .isEqualTo("Note synthetique : verifier le service de demonstration.");
+            }
+            if (id.equals("procedure-docx-01")) {
+                assertThat(fragments.get(0).text().strip())
+                        .isEqualTo("Procedure synthetique : consulter le tableau de bord de demonstration.");
+            }
+        }
+    }
+
+    @Test
+    void rejectsXmlWithExternalEntityWithoutExposingContent() {
+        String xml = "<!DOCTYPE x [<!ENTITY xxe SYSTEM \"file:///not-allowed\">]><x>&xxe;</x>";
+        assertRejected("sample.xml", xml.getBytes(StandardCharsets.UTF_8));
+        String deep = "<a>".repeat(51) + "x" + "</a>".repeat(51);
+        assertRejected("sample.xml", deep.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void rejectsMalformedInputsAndUnknownFormats() {
+        assertRejected("x.pdf", "not a pdf".getBytes(StandardCharsets.UTF_8));
+        assertRejected("x.docx", "not a docx".getBytes(StandardCharsets.UTF_8));
+        assertRejected("x.yml", "a: [".getBytes(StandardCharsets.UTF_8));
+        assertRejected("x.yml", "x: &x [item]\ny: *x".getBytes(StandardCharsets.UTF_8));
+        assertRejected("x.csv", "\"unterminated".getBytes(StandardCharsets.UTF_8));
+        assertRejected("x.md", new byte[] {(byte) 0xc3, 0x28});
+        assertRejected("x.txt", "text".getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void rejectsEncryptedPdfAndExpandedDocxAboveLimit() throws Exception {
+        ByteArrayOutputStream pdf = new ByteArrayOutputStream();
+        try (PDDocument document = new PDDocument()) {
+            document.addPage(new PDPage());
+            document.protect(new StandardProtectionPolicy("owner-example", "user-example", new AccessPermission()));
+            document.save(pdf);
+        }
+        assertRejected("x.pdf", pdf.toByteArray());
+
+        ByteArrayOutputStream archive = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(archive)) {
+            zip.putNextEntry(new ZipEntry("word/document.xml"));
+            byte[] block = new byte[8192];
+            for (int i = 0; i <= 1024; i++) {
+                zip.write(block);
+            }
+        }
+        assertThatThrownBy(() -> extractor.extract("x.docx", archive.toByteArray()))
+                .isInstanceOf(IngestionException.class)
+                .hasMessage("Ingestion rejected: LIMIT_EXCEEDED");
+    }
+
+    @Test
+    void rejectsOversizeFilesBeforeExtraction() throws Exception {
+        Files.write(temp.resolve("large.md"), new byte[2 * 1024 * 1024 + 1]);
+        var source = new Source("large", "ai/rag/sources/large.md", "1", null,
+                "poc", "rag-service", Set.of("MINDOPS_ADMIN"), "0".repeat(64));
+        assertThatThrownBy(() -> new LocalDocumentReader(temp).read(source))
+                .isInstanceOf(IngestionException.class)
+                .hasMessage("Ingestion rejected: LIMIT_EXCEEDED");
+    }
+
+    @Test
+    void rejectsModifiedSourceWithoutReadingItsContentsIntoFragments() throws Exception {
+        Files.writeString(temp.resolve("runbook.md"), "modified document");
+        var source = new Source("runbook", "ai/rag/sources/runbook.md", "1", null,
+                "poc", "rag-service", Set.of("MINDOPS_ADMIN"), "0".repeat(64));
+        assertThatThrownBy(() -> new LocalDocumentReader(temp).read(source))
+                .isInstanceOf(IngestionException.class)
+                .hasMessage("Ingestion rejected: INVALID_DOCUMENT");
+    }
+
+    @Test
+    void rejectsAmbiguousCatalog() throws Exception {
+        Path manifest = temp.resolve("sources.tsv");
+        String entry = "one|ai/rag/sources/a.md|1|-|poc|rag-service|MINDOPS_ADMIN|" + "0".repeat(64) + "\n";
+        Files.writeString(manifest, entry + entry);
+        assertThatThrownBy(() -> new TrustedSourceCatalog(manifest))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private void assertRejected(String filename, byte[] bytes) {
+        assertThatThrownBy(() -> extractor.extract(filename, bytes))
+                .isInstanceOf(IngestionException.class)
+                .hasMessage("Ingestion rejected: INVALID_DOCUMENT");
+    }
+}
