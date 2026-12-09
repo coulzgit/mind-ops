@@ -24,14 +24,18 @@ Le catalogue est un instantané chargé à sa construction : il ne recharge pas
 les ACL modifiées. Un futur service de longue durée devra définir leur
 actualisation et l'invalidation des fragments avant toute exposition.
 
-Les six exemples synthétiques et leur catalogue restent versionnés pour les
-tests. Pour le POC, copier les six exemples de `ai/rag/sources/` dans un dossier
-externe préalablement créé et protégé, par exemple `D:\sources`, sans écraser
-de fichiers existants. Depuis la racine du dépôt, configurer puis démarrer :
+Les six exemples synthétiques et leur catalogue de test sont versionnés dans
+`ai/rag/eval/fixtures/`. Ils servent aux tests automatisés d'ingestion,
+indépendamment du catalogue d'exécution `ai/rag/sources.tsv`. Ils ne constituent
+pas à eux seuls une évaluation des modèles ni une validation pour la production.
+Pour le POC, copier si nécessaire les six exemples de ce dossier dans un dossier
+externe préalablement créé et protégé, par exemple `D:\sources\mind-ops\v1`,
+sans écraser de fichiers existants. Depuis la racine du dépôt, configurer puis
+démarrer :
 
 ```powershell
 $env:MINDOPS_RAG_INGESTION_ENABLED = 'true'
-$env:MINDOPS_RAG_INGESTION_SOURCE_DIRECTORY = 'D:\sources'
+$env:MINDOPS_RAG_INGESTION_SOURCE_DIRECTORY = 'D:\sources\mind-ops\v1'
 $env:MINDOPS_RAG_INGESTION_CATALOG = (Resolve-Path 'ai\rag\sources.tsv').Path
 .\mvnw.cmd -pl core-service -am package -DskipTests
 java -jar .\core-service\target\core-service-1.0.0.jar
