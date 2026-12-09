@@ -28,6 +28,11 @@ Les six exemples synthétiques et leur catalogue de test sont versionnés dans
 `ai/rag/eval/fixtures/`. Ils servent aux tests automatisés d'ingestion,
 indépendamment du catalogue d'exécution `ai/rag/sources.tsv`. Ils ne constituent
 pas à eux seuls une évaluation des modèles ni une validation pour la production.
+Les deux catalogues contiennent initialement les mêmes entrées synthétiques :
+celui des tests fige les fixtures et leurs droits pour les vérifications, tandis
+que celui du POC décrit les fichiers externes et leurs droits approuvés. Ils
+peuvent évoluer indépendamment ; modifier l'un ne met pas l'autre à jour.
+Toute modification du catalogue du POC et de ses droits exige une revue.
 Pour le POC, copier si nécessaire les six exemples de ce dossier dans un dossier
 externe préalablement créé et protégé, par exemple `D:\sources\mind-ops\v1`,
 sans écraser de fichiers existants. Depuis la racine du dépôt, configurer puis

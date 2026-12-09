@@ -1,4 +1,5 @@
-# Catalogue des fixtures synthetiques de test : id|storage-key|version|source-date (or -)|environment|service|roles|sha256
+# Catalogue de test, distinct du catalogue d'execution ai/rag/sources.tsv.
+# id|storage-key|version|source-date (or -)|environment|service|roles|sha256
 runbook-md-01|runbook-synthetique.md|1|-|poc|rag-service|MINDOPS_VIEWER,MINDOPS_OPERATOR,MINDOPS_ADMIN|c3bbdb72a64012e01a578f133f72d2e7198c947497f735ea19d330bc929991cb
 note-pdf-01|note-technique-synthetique.pdf|1|-|poc|rag-service|MINDOPS_VIEWER,MINDOPS_OPERATOR,MINDOPS_ADMIN|a5a60ec6fe5e8c7745a58b98de1faa861f792bd0692d4ab2416f46f919d8a0b4
 procedure-docx-01|procedure-synthetique.docx|1|-|poc|rag-service|MINDOPS_OPERATOR,MINDOPS_ADMIN|84909abe6d354535a07d95f9d846661cdfe0c5df4754070e0174644341655d52
