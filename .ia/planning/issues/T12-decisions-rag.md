@@ -4,7 +4,7 @@
 Lever les décisions bloquantes avant de connecter indexation et génération.
 
 ## Inclus
-Proposer les sources autorisées, modèle d'embeddings, stockage vectoriel, fournisseur de génération, frontières Java/Python et politique d'accès.
+Proposer les sources autorisées, modèle d'embeddings, stockage vectoriel, fournisseur de génération, responsabilités des composants Java et politique d'accès.
 
 ## Exclus
 Implémentation, achat de services et ingestion de données réelles.
@@ -18,4 +18,4 @@ Décision d'architecture versionnée, contrats envisagés et configuration non s
 ## Critères d'acceptation
 - [ ] Chaque choix et son alternative sont documentés avec les conséquences et limites.
 - [ ] Les sources, droits d'accès, stockage et flux vers les fournisseurs sont approuvés explicitement.
-- [ ] Les versions compatibles Spring Boot/Spring AI et les responsabilités Java/Python sont vérifiées avant d'être retenues.
+- [ ] Les versions compatibles Spring Boot/Spring AI et les responsabilités des composants Java sont vérifiées avant d'être retenues.

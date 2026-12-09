@@ -76,17 +76,11 @@ jobs:
         run: ./mvnw clean verify --batch-mode --no-transfer-progress
 
       - name: Require PostgreSQL integration tests to execute
-        run: >-
-          python3 -c "import xml.etree.ElementTree as ET; root = ET.parse(
-          'log-service/target/surefire-reports/TEST-com.logops.logservice.infrastructure.persistence.PostgresPersistenceIntegrationTest.xml'
-          ).getroot(); assert int(root.attrib['tests']) > 0 and
-          int(root.attrib['skipped']) == 0, root.attrib"
-
-      - name: Require Jira PostgreSQL integration tests to execute
-        run: >-
-          python3 -c "import xml.etree.ElementTree as ET;
-          paths = ['log-service/target/surefire-reports/TEST-com.logops.logservice.infrastructure.jira.' + name + '.xml'
-          for name in ['PostgresJiraPublicationTest', 'PostgresJiraRecoveryTest']];
-          roots = [ET.parse(path).getroot() for path in paths];
-          assert all(int(root.attrib['tests']) > 0 and int(root.attrib['skipped']) == 0
-          for root in roots), [root.attrib for root in roots]"
+        run: |
+          mkdir -p "$RUNNER_TEMP/surefire-check"
+          javac -d "$RUNNER_TEMP/surefire-check" .github/scripts/RequireSurefireReports.java .github/scripts/RequireSurefireReportsTest.java
+          java -cp "$RUNNER_TEMP/surefire-check" RequireSurefireReportsTest
+          java -cp "$RUNNER_TEMP/surefire-check" RequireSurefireReports \
+            log-service/target/surefire-reports/TEST-com.logops.logservice.infrastructure.persistence.PostgresPersistenceIntegrationTest.xml \
+            log-service/target/surefire-reports/TEST-com.logops.logservice.infrastructure.jira.PostgresJiraPublicationTest.xml \
+            log-service/target/surefire-reports/TEST-com.logops.logservice.infrastructure.jira.PostgresJiraRecoveryTest.xml

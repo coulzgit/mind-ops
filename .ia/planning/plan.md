@@ -55,8 +55,8 @@ mind-ops/
     src/main/resources/
     src/test/java/
   rag-service/
-    src/main/python/
-    src/test/python/
+    src/main/java/com/mindops/ragservice/
+    src/test/java/com/mindops/ragservice/
   frontend/
     src/
       domain/

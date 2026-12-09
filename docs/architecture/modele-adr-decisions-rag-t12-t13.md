@@ -36,7 +36,7 @@ responsabilités. Les points restant à décider sont indiqués ci-dessous.
 | Embeddings | Évaluer [EmbeddingGemma via Ollama](https://ollama.com/library/embeddinggemma) localement, derrière un port interchangeable. | Fournisseur cloud, par exemple `text-embedding-3-small` : nécessite approbation préalable des flux et coûts ; aucun modèle cloud retenu. | Vérifier versions, dimension, conditions d'utilisation, ressources et qualité en français avant sélection. |
 | Stockage | PostgreSQL avec pgvector en local : réutilisation d'un composant connu. | Moteur vectoriel dédié : fonctionnalités et dimensionnement distincts, mais infrastructure supplémentaire. | Version de l'extension, capacités locales, migration et contrôle d'accès ; réévaluer si volume ou latence l'exigent. |
 | Génération | Démarrer localement via Ollama derrière un port interchangeable ; [Qwen3 4B](https://ollama.com/library/qwen3:4b) est un candidat selon les ressources disponibles. | Fournisseur cloud : nécessite approbation préalable des flux et coûts ; aucun modèle cloud retenu. | Vérifier versions, licence ou conditions d'utilisation, ressources, limites de contexte et qualité des réponses et citations. |
-| Java / Python | Java 21 pour le module RAG, avec Spring AI dans les adaptateurs ; `core-service` reste dédié à l'assemblage. Aucun service Python pour le premier POC. | Python seul ou architecture hybride : écosystème d'expérimentation plus large, mais contrats et exploitation supplémentaires. | Vérifier la compatibilité des versions retenues et définir le déclencheur et les contrats d'un éventuel composant Python. |
+| Architecture Java | Java 21 pour le module RAG, avec Spring AI dans les adaptateurs ; `core-service` reste dédié à l'assemblage. | Intégration directe des SDK dans les cas d'utilisation : moins d'indirection, mais dépendance aux fournisseurs et tests moins isolés. | Vérifier les versions retenues et les responsabilités des ports et adaptateurs. |
 | Accès | Source unique des droits : configuration de confiance non secrète, versionnée et protégée, associée à `sourceUri` ou `documentId` ; refus par défaut et filtrage avant constitution du contexte. | Confiance dans les métadonnées des documents ou filtrage après génération : plus simple, mais ne protège pas les contenus interdits. | Identités, valeurs des rôles et périmètres, révocation et responsable de configuration. |
 
 Le POC local prévoit **0 € de budget cloud et aucun flux cloud** ; ce montant
@@ -68,10 +68,6 @@ Gmail, alertes, bases de données et API externes sont des extensions
 envisageables, non incluses ni approuvées pour T13. L'intégration des emails
 reste soumise au périmètre distinct et à une tâche validée pour AnalyzerEmail.
 
-Le plan versionné illustre un `rag-service` Python dans son architecture cible.
-L'utilisateur a approuvé le choix Java pour le POC ; cet écart ne modifie pas
-le plan et ne prouve pas sa résolution dans l'architecture versionnée.
-
 ### Flux et frontières proposés
 
 - Source synthétique approuvée → extraction et contrôle → fragments avec
@@ -80,9 +76,8 @@ le plan et ne prouve pas sa résolution dans l'architecture versionnée.
   génération avec citations ou refus explicite si le contexte est insuffisant.
 - Domaine et application restent indépendants de Spring, des SDK, de
   PostgreSQL et d'Ollama ; les intégrations passent par des ports et adaptateurs.
-  Java est proposé pour les cas d'utilisation ; Python pourrait être proposé
-  séparément pour une évaluation ou expérimentation justifiée, avec contrat
-  explicite et sans accès implicite aux données.
+  Java est retenu pour les cas d'utilisation ; les contrats d'intégration et
+  les permissions restent explicites.
 - Pour chaque flux, consigner le destinataire, les données transmises, les
   droits, la durée de conservation et l'approbation : **à compléter**.
 
@@ -224,7 +219,7 @@ périmètre approuvé et une référence vérifiable. « À valider » ne vaut p
 | Embeddings et génération : modèles et versions | [Décisions T12](#décisions-t12-à-instruire) | Ollama local ; EmbeddingGemma et Qwen3 4B candidats selon ressources ; aucun modèle cloud retenu. Ports interchangeables. | Utilisateur ; responsable technique à désigner | 2026-12-09 | [Confirmation transcrite](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; versions, licences, ressources et résultats d'évaluation à vérifier. | Orientation validée ; modèles exacts à vérifier |
 | Stockage | [Décisions T12](#décisions-t12-à-instruire) | PostgreSQL et pgvector en local ; provenance, droits et identification du modèle d'embeddings ; index compatible distinct ou reconstruit lors d'un changement. | Utilisateur ; responsable technique à désigner | 2026-12-09 | [Confirmation transcrite](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; version et configuration à vérifier. | Choix validé ; configuration à vérifier |
 | Flux cloud, coûts et données autorisées | [Décisions T12](#décisions-t12-à-instruire) et [flux](#flux-et-frontières-proposés) | POC local : 0 € cloud et aucun flux cloud. Activation future uniquement après accord explicite ; région conforme et rétention minimale. | Utilisateur ; responsables sécurité et budget à désigner | 2026-12-09 | [Confirmation transcrite](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; aucun fournisseur futur approuvé. | POC local validé ; cloud futur à approuver |
-| Frontières Java/Python et versions compatibles | [Décisions T12](#décisions-t12-à-instruire) et [compatibilité](#preuves-de-compatibilité-et-limites) | Java 21 et Spring AI ; pas de service Python initial ; vérifier les versions exactes à l'exécution. | Utilisateur ; responsable architecture à désigner | 2026-12-09 | [Confirmation transcrite](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; [preuves disponibles](#preuves-de-compatibilité-et-limites), compatibilité à l'exécution à vérifier. | Orientation validée ; compatibilité à vérifier |
+| Responsabilités Java et versions compatibles | [Décisions T12](#décisions-t12-à-instruire) et [compatibilité](#preuves-de-compatibilité-et-limites) | Java 21 et Spring AI ; vérifier les versions exactes à l'exécution et les responsabilités des composants. | Utilisateur ; responsable architecture à désigner | 2026-12-09 | [Confirmation transcrite](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; [preuves disponibles](#preuves-de-compatibilité-et-limites), compatibilité à l'exécution à vérifier. | Orientation validée ; compatibilité à vérifier |
 | Extraction et limites de découpage T13 | [Extraction, découpage et erreurs](#extraction-découpage-et-erreurs) | Découpage par sections Markdown avec limites configurables ; fixer et tester les valeurs après essais. | Responsable technique ; personne à désigner | Après accord | Limites et comportement de dépassement approuvés ; résultats de tests à produire lors de T13. | À valider |
 
 L'approbation explicite de la liste des sources initiales et celle de la
@@ -237,7 +232,7 @@ partielle ne vaut accord que pour le périmètre effectivement confirmé.
 |---|---|
 | T12 — choix, alternatives, conséquences et limites | Tableau complété avec options retenues, compromis et limites. |
 | T12 — sources, droits, stockage et flux approuvés | Références aux approbations explicites du responsable et coûts associés. |
-| T12 — versions et responsabilités vérifiées | Sources et résultats vérifiables pour le couple de versions retenu et frontières Java/Python explicites. |
+| T12 — versions et responsabilités vérifiées | Sources et résultats vérifiables pour le couple de versions retenu et responsabilités des composants Java explicites. |
 | T12 — livrables | Décision versionnée, contrats envisagés et configuration non secrète. |
 | T13 — prérequis | T12 validée, liste initiale des sources et politique de rédaction approuvées. |
 | T13 — provenance et droits | Test d'un document synthétique produisant des fragments associés à sa source et à ses droits. |
