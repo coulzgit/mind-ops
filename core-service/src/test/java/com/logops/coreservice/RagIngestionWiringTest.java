@@ -14,8 +14,8 @@ import org.springframework.util.ClassUtils;
 
 @SpringBootTest(properties = {
         "mindops.rag.ingestion.enabled=true",
-        "mindops.rag.ingestion.source-directory=../ai/rag/sources",
-        "mindops.rag.ingestion.catalog=../ai/rag/sources.tsv"
+        "mindops.rag.ingestion.source-directory=../ai/rag/eval/fixtures",
+        "mindops.rag.ingestion.catalog=../ai/rag/eval/fixtures/sources.tsv"
 })
 class RagIngestionWiringTest {
     @Autowired IngestDocument ingestion;

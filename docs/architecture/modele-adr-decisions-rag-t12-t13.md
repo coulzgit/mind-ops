@@ -111,8 +111,9 @@ reste soumise au périmètre distinct et à une tâche validée pour AnalyzerEma
 
 Périmètre validé : uniquement des documents synthétiques approuvés, tels que
 faux runbooks, notes techniques et jeux de test multi-formats, sans données
-réelles ni données sensibles de production. Les sources sont envisagées sous
-`ai/rag/sources/` et déclarées dans une configuration de confiance non secrète.
+réelles ni données sensibles de production. Les exemples de test sont sous
+`ai/rag/eval/fixtures/` ; les sources utilisées pour le POC sont déclarées dans
+une configuration de confiance non secrète et lues depuis le stockage configuré.
 
 | Format | Statut du périmètre | Points à valider avant support |
 |---|---|---|
@@ -127,23 +128,26 @@ réelles ni données sensibles de production. Les sources sont envisagées sous
 six fichiers synthétiques, dans l'environnement fictif `poc` et le
 service `rag-service`. Les rôles sont explicites, sans héritage implicite.
 
-| Document ID | Source URI relative au dépôt | Rôles d'accès |
+| Document ID | Fixture relative au dépôt | Rôles d'accès |
 |---|---|---|
-| `runbook-md-01` | `ai/rag/sources/runbook-synthetique.md` | `MINDOPS_VIEWER`, `MINDOPS_OPERATOR`, `MINDOPS_ADMIN` |
-| `note-pdf-01` | `ai/rag/sources/note-technique-synthetique.pdf` | `MINDOPS_VIEWER`, `MINDOPS_OPERATOR`, `MINDOPS_ADMIN` |
-| `procedure-docx-01` | `ai/rag/sources/procedure-synthetique.docx` | `MINDOPS_OPERATOR`, `MINDOPS_ADMIN` |
-| `incidents-xml-01` | `ai/rag/sources/incidents-synthetiques.xml` | `MINDOPS_VIEWER`, `MINDOPS_OPERATOR`, `MINDOPS_ADMIN` |
-| `alertes-csv-01` | `ai/rag/sources/alertes-synthetiques.csv` | `MINDOPS_OPERATOR`, `MINDOPS_ADMIN` |
-| `parametres-yml-01` | `ai/rag/sources/parametres-synthetiques.yml` | `MINDOPS_ADMIN` |
+| `runbook-md-01` | `ai/rag/eval/fixtures/runbook-synthetique.md` | `MINDOPS_VIEWER`, `MINDOPS_OPERATOR`, `MINDOPS_ADMIN` |
+| `note-pdf-01` | `ai/rag/eval/fixtures/note-technique-synthetique.pdf` | `MINDOPS_VIEWER`, `MINDOPS_OPERATOR`, `MINDOPS_ADMIN` |
+| `procedure-docx-01` | `ai/rag/eval/fixtures/procedure-synthetique.docx` | `MINDOPS_OPERATOR`, `MINDOPS_ADMIN` |
+| `incidents-xml-01` | `ai/rag/eval/fixtures/incidents-synthetiques.xml` | `MINDOPS_VIEWER`, `MINDOPS_OPERATOR`, `MINDOPS_ADMIN` |
+| `alertes-csv-01` | `ai/rag/eval/fixtures/alertes-synthetiques.csv` | `MINDOPS_OPERATOR`, `MINDOPS_ADMIN` |
+| `parametres-yml-01` | `ai/rag/eval/fixtures/parametres-synthetiques.yml` | `MINDOPS_ADMIN` |
 
-La liste est déclarée dans `ai/rag/sources.tsv`, avec une empreinte par fichier.
-Ces URI identifient les exemples versionnés dans le dépôt. Pour l'ingestion,
+La liste du POC est déclarée dans `ai/rag/sources.tsv`, avec une empreinte par
+fichier. Le catalogue distinct `ai/rag/eval/fixtures/sources.tsv` est réservé
+aux tests automatisés. Ces chemins identifient les exemples versionnés dans le dépôt. Pour l'ingestion,
 le catalogue emploie désormais une clé de stockage plate (le nom du fichier) :
 le dossier local peut être externe et configuré, par exemple `D:\sources`.
 Les exemples restent dans Git ; le stockage externe n'est pas renseigné
 automatiquement. Les adaptateurs Google Drive, S3 et Backblaze B2 ne sont pas
 encore implémentés. Le catalogue et les droits restent de confiance et doivent
 être protégés, y compris lorsqu'ils sont externalisés.
+Les fixtures testent actuellement l'ingestion ; elles ne constituent pas une
+évaluation de modèle ni une validation pour la production.
 Les exemples et extracteurs ne démontrent pas la sûreté ou la complétude
 générale des formats ; leurs limites sont précisées dans `rag-service/README.md`.
 Une extension seule ne prouve pas le format.

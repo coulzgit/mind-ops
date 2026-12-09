@@ -38,8 +38,8 @@ class LocalIngestionTest {
     @Test
     void ingestsAllApprovedExamplesWithTrustedMetadata() throws Exception {
         Path root = Path.of("..").toAbsolutePath().normalize();
-        var catalog = new TrustedSourceCatalog(root.resolve("ai/rag/sources.tsv"));
-        var reader = new LocalDocumentReader(root.resolve("ai/rag/sources"));
+        var catalog = new TrustedSourceCatalog(root.resolve("ai/rag/eval/fixtures/sources.tsv"));
+        var reader = new LocalDocumentReader(root.resolve("ai/rag/eval/fixtures"));
         var ingestion = new IngestDocument(catalog, reader, new SecretDetector(), new TextChunker(1000), Clock.systemUTC());
         var admin = new VerifiedIdentity("poc", "rag-service", Set.of("MINDOPS_ADMIN"));
         var expected = Map.of(
@@ -96,7 +96,7 @@ class LocalIngestionTest {
 
     @Test
     void rejectsTruncatedAndDamagedPdfRatherThanRecoveringPartialText() throws Exception {
-        byte[] pdf = Files.readAllBytes(Path.of("..", "ai", "rag", "sources", "note-technique-synthetique.pdf"));
+        byte[] pdf = Files.readAllBytes(Path.of("..", "ai", "rag", "eval", "fixtures", "note-technique-synthetique.pdf"));
         for (int removed : new int[]{6, 20, 50, 100}) {
             assertRejected("sample.pdf", Arrays.copyOf(pdf, pdf.length - removed));
         }
@@ -172,8 +172,8 @@ class LocalIngestionTest {
     @Test
     void approvedRolesAreEnforcedForEveryConfiguredSource() throws Exception {
         Path root = Path.of("..").toAbsolutePath().normalize();
-        var catalog = new TrustedSourceCatalog(root.resolve("ai/rag/sources.tsv"));
-        var reader = new LocalDocumentReader(root.resolve("ai/rag/sources"));
+        var catalog = new TrustedSourceCatalog(root.resolve("ai/rag/eval/fixtures/sources.tsv"));
+        var reader = new LocalDocumentReader(root.resolve("ai/rag/eval/fixtures"));
         var ingestion = new IngestDocument(catalog, reader, new SecretDetector(), new TextChunker(1000), Clock.systemUTC());
         Map<String, Set<String>> expectedRoles = Map.of(
                 "runbook-md-01", Set.of("MINDOPS_VIEWER", "MINDOPS_OPERATOR", "MINDOPS_ADMIN"),
