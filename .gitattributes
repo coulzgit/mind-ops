@@ -1,3 +1,9 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
 *.sh text eol=lf
+/ai/rag/sources/*.md text eol=crlf
+/ai/rag/sources/*.xml text eol=crlf
+/ai/rag/sources/*.csv text eol=crlf
+/ai/rag/sources/*.yml text eol=crlf
+/ai/rag/sources/*.pdf -text
+/ai/rag/sources/*.docx -text

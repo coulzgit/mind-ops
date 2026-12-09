@@ -2,8 +2,59 @@
 
 Ce module prépare les dépendances Spring AI 2.0.3, Ollama et pgvector dans
 le réacteur Maven Mind Ops, avec Java 21 et Spring Boot 4.1.1 hérités du
-parent. Il ne contient pas encore d'implémentation métier et n'est pas assemblé dans
-`core-service` : il n'active ni modèle ni stockage.
+parent. Le module contient un pipeline Java d'ingestion en mémoire, mais n'est
+pas assemblé dans `core-service` : il n'active ni modèle ni stockage.
+
+Le choix provisoire du POC a depuis basculé vers Gemini cloud : les dépendances
+et tests Ollama décrits ci-dessous sont historiques, pas une intégration Gemini.
+Les modèles, flux synthétiques et conditions préalables sont documentés dans
+l'[ADR](../docs/architecture/modele-adr-decisions-rag-t12-t13.md). Aucun appel
+Gemini réel ne doit être effectué avant vérification de l'éligibilité gratuite
+et des conditions applicables au compte ; le budget approuvé est de 0 €.
+
+## Ingestion synthétique T13
+
+`IngestDocument` est un cas d'utilisation Java appelé par un composant de
+confiance, sans endpoint HTTP ni authentification intégrée. `VerifiedIdentity`
+est un contrat : le futur appelant doit vérifier l'identité, les rôles et les
+périmètres avant de le construire ; il ne faut jamais y copier directement
+une entrée non authentifiée. La révocation des jetons et la mise à jour des
+fragments après modification des ACL ne sont pas implémentées.
+
+Assembler `TrustedSourceCatalog` avec `ai/rag/sources.tsv` et
+`LocalDocumentReader` avec `ai/rag/sources/`, puis fournir un `SecretDetector`,
+un `TextChunker(1000)` et une `Clock` au cas d'utilisation. La configuration
+versionnée constitue la source de confiance des droits, chemins, versions et
+empreintes SHA-256 ; elle doit être protégée et revue avec les fichiers.
+Toute modification d'un fichier impose de réviser la version et l'empreinte.
+Les empreintes protègent l'identité du contenu, pas sa confidentialité ni la
+validité d'une approbation. Les fins de ligne des sources textuelles sont fixées
+à CRLF par Git ; les binaires ne sont pas convertis, afin de stabiliser les
+empreintes lors d'un checkout.
+
+Le lecteur borne les fichiers à 2 Mio et refuse les liens symboliques finaux.
+L'extraction accepte UTF-8, XML sans DTD ni accès externe, CSV, YAML sûr et un
+sous-ensemble PDF/DOCX : PDF chiffrés, avec formulaires, annotations ou objets
+externes, et DOCX avec objets ou médias embarqués sont notamment rejetés. Les
+archives DOCX sont bornées en taille décompressée et nombre d'entrées. La
+sortie est bornée à 8 388 608 unités de code UTF-16 ; la détection des marqueurs de secrets
+n'est pas exhaustive. Un format riche peut contenir des informations que son
+extracteur ne rend pas : la complétude d'extraction générale et la détection de
+toutes les données interdites ne sont pas garanties. Réviser chaque nouvelle
+source synthétique et ses résultats avant approbation ; ne pas utiliser ce POC
+pour des documents réels ou non revus.
+
+Les fragments préservent les droits, la version, les dates distinctes de source
+et d'ingestion et les positions en points de code. Les erreurs exposent un code
+et, pour une source connue, son identifiant de configuration, jamais le contenu.
+Les fragments sont retournés en mémoire : aucune indexation, recherche,
+génération ou transmission cloud n'est effectuée.
+
+Tests ciblés sous Java 21 :
+
+```powershell
+.\mvnw.cmd -pl rag-service '-Dtest=IngestDocumentTest,LocalIngestionTest' test --batch-mode --no-transfer-progress
+```
 
 Depuis la racine du dépôt, vérifier le module avec Java 21 :
 
@@ -47,9 +98,9 @@ ignoré ne valide pas l'intégration. Le test de contexte ne prouve pas une
 connexion aux services ni leur compatibilité opérationnelle. Le serveur HTTP
 simulé ne démontre pas non plus le fonctionnement d'un modèle Ollama réel.
 
-Le socle ne valide pas à lui seul T12 ni les prérequis de T13. Le choix du
-modèle, les sources et les droits, la politique de rédaction et les flux
-doivent être approuvés avant l'ingestion. L'indexation, la recherche et la
+Le socle ne valide pas à lui seul T12 ni l'ingestion T13. Les choix provisoires,
+sources, droits et politique de rédaction approuvés ne remplacent pas les
+vérifications et l'approbation finale de T12. L'indexation, la recherche et la
 génération restent hors de ce changement. Le module `spring-ai-vector-store-advisor`
 du modèle de POM n'est pas ajouté : son besoin sera évalué lors de la recherche
 ou de la génération.
