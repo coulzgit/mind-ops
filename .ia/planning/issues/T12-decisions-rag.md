@@ -12,6 +12,9 @@ Implémentation, achat de services et ingestion de données réelles.
 ## Prérequis
 T03 ; obtenir l'approbation du responsable sur les choix, coûts et données autorisées.
 
+## Coordination avec T13
+Dérogation approuvée le 2026-12-09 : les décisions du POC sont approuvées provisoirement et T13 peut commencer avec ses autres prérequis satisfaits. Les essais réels Ollama et pgvector, les versions et la dimension effective des embeddings sont à vérifier pendant T13 sur des données synthétiques et une base dédiée ; consigner aussi un essai de génération. T12 reste ouverte jusqu'à l'examen des preuves et l'approbation finale du responsable. T14 reste conditionnée à T12 finalisée et à ses propres prérequis.
+
 ## Livrables
 Décision d'architecture versionnée, contrats envisagés et configuration non secrète.
 

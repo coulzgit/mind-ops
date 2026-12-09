@@ -13,19 +13,25 @@ les choix, ni la réalisation des tâches.
 - Approbation des propositions POC : le 2026-12-09, en conversation :
   « J'approve les propositions ci-dessus ». La validation finale de T12
   reste à recueillir après les vérifications, avec sa date et sa référence.
+- Dérogation approuvée le 2026-12-09 en conversation : T13 peut commencer avec
+  T12 approuvée provisoirement ; T12 reste ouverte jusqu'aux essais réels
+  réalisés pendant T13 et à leur approbation finale.
 - Périmètre approuvé : POC d'apprentissage local avec données synthétiques,
   stockage local et modèles locaux via Ollama ; aucun flux cloud pendant le POC.
 - Hors périmètre : ingestion de données réelles, achat de services et
-  implémentation dans le cadre de ce document. T13 exclut les embeddings,
-  la recherche et la génération.
+  implémentation dans le cadre de ce document. Le pipeline T13 exclut les
+  embeddings, la recherche et la génération ; des essais techniques isolés
+  sur données synthétiques sont néanmoins prévus pendant T13 pour vérifier T12.
 
 ## Contexte et objectif
 
 Comprendre les étapes d'un RAG observable : préparation de documents,
 embeddings, recherche de fragments autorisés, génération avec citations et
 évaluation. Les tâches ultérieures restent conditionnées à leurs propres
-prérequis. T12 dépend de T03 ; T13 dépend de T12, de l'approbation des sources
-initiales et de la politique de rédaction des données.
+prérequis. T12 dépend de T03 ; T13 peut commencer après l'approbation
+provisoire de T12, de la liste des sources initiales et de la politique de
+rédaction des données. La clôture de T12 reste conditionnée aux preuves
+techniques et à l'approbation finale.
 
 ## Décisions T12 à instruire
 
@@ -59,7 +65,7 @@ retenir, vérifier leur disponibilité et leurs conditions d'utilisation, puis
 comparer sur un jeu synthétique versionné la pertinence des fragments, la
 qualité des réponses françaises, les citations et les refus hors contexte.
 Consigner les versions, les paramètres, les ressources consommées et les
-résultats ; une évaluation ultérieure ne fait pas partie de T13.
+résultats ; une évaluation RAG complète ne fait pas partie de T13.
 
 L'utilisateur a approuvé en conversation le 2026-12-09 l'utilisation de ces
 candidats en local et leur téléchargement si nécessaire. Ce téléchargement
@@ -244,7 +250,8 @@ Le socle de la PR #31 est intégré au dépôt. Avant de retenir une combinaison
 conserver les sources officielles et les résultats des tests associés ; ne pas
 confondre démarrage isolé et compatibilité fonctionnelle avec les services réels.
 
-Pour le POC, l'utilisateur a approuvé les vérifications suivantes :
+Pendant T13, l'utilisateur a approuvé les vérifications techniques isolées
+suivantes, distinctes du pipeline d'ingestion :
 exécuter les tests locaux documentés dans `rag-service/README.md` avec un
 modèle déjà installé et une base pgvector dédiée, relever les versions et la
 dimension effective des embeddings, puis vérifier sa compatibilité avec le
@@ -252,7 +259,9 @@ stockage. Le test pgvector actuel utilise des embeddings simulés de dimension 3
 et ne démontre pas cette compatibilité. Effectuer aussi un essai de génération
 sur une question synthétique et consigner commandes, environnement et résultats.
 Ces vérifications ne sont pas encore réalisées ; aucun test ignoré ou simulé
-ne vaut preuve d'intégration réelle.
+ne vaut preuve d'intégration réelle. Si elles échouent ou ne sont pas réalisées,
+T12 reste ouverte et aucune compatibilité réelle n'est déclarée. Les tâches
+ultérieures qui exigent T12 finalisée, notamment T14, restent bloquées.
 
 ## Matrice de décisions et d'approbations
 
@@ -277,7 +286,8 @@ périmètre approuvé et une référence vérifiable. « À valider » ne vaut p
 La liste des sources initiales et la politique de rédaction ont été approuvées
 distinctement. T12 reste partiellement validée : après les vérifications,
 le responsable doit examiner les résultats et approuver explicitement la
-décision finale. Cette approbation n'est pas anticipée par les décisions POC.
+décision finale. L'autorisation provisoire de débuter T13 ne constitue pas cette
+approbation finale.
 
 ## Traçabilité des critères
 
@@ -287,7 +297,8 @@ décision finale. Cette approbation n'est pas anticipée par les décisions POC.
 | T12 — sources, droits, stockage et flux approuvés | Références aux approbations explicites du responsable et coûts associés. |
 | T12 — versions et responsabilités vérifiées | Sources et résultats vérifiables pour le couple de versions retenu et responsabilités des composants Java explicites. |
 | T12 — livrables | Décision versionnée, contrats envisagés et configuration non secrète. |
-| T13 — prérequis | T12 validée, liste initiale des sources et politique de rédaction approuvées. |
+| T13 — prérequis | T12 approuvée provisoirement, liste initiale des sources et politique de rédaction approuvées. |
+| T12 — clôture après les essais pendant T13 | Résultats réels et versions, dimension effective et compatibilité pgvector consignés ; approbation finale explicite du responsable. |
 | T13 — provenance et droits | Test d'un document synthétique produisant des fragments associés à sa source et à ses droits. |
 | T13 — refus explicite | Tests de document invalide ou non autorisé avec erreur traçable sans contenu sensible. |
 | T13 — limites et secrets | Tests des limites approuvées de découpage et de l'absence des valeurs secrètes fictives utilisées dans les sorties, sans prétendre détecter tous les secrets. |
