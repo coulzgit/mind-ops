@@ -8,8 +8,11 @@ décisions préalables à [T13](../../.ia/planning/issues/T13-ingestion-rag.md).
 Il ne remplace pas l'ADR-012 existant et ne prouve ni l'approbation de tous
 les choix, ni la réalisation des tâches.
 
-- Responsable de la décision : **à renseigner**.
-- Date et référence de l'approbation : **à renseigner après décision**.
+- Responsable unique du POC : l'utilisateur demandeur, pour les décisions,
+  la configuration et les ACL. Les rôles applicatifs ne désignent pas une personne.
+- Approbation des propositions POC : le 2026-12-09, en conversation :
+  « J'approve les propositions ci-dessus ». La validation finale de T12
+  reste à recueillir après les vérifications, avec sa date et sa référence.
 - Périmètre approuvé : POC d'apprentissage local avec données synthétiques,
   stockage local et modèles locaux via Ollama ; aucun flux cloud pendant le POC.
 - Hors périmètre : ingestion de données réelles, achat de services et
@@ -27,17 +30,17 @@ initiales et de la politique de rédaction des données.
 ## Décisions T12 à instruire
 
 Les décisions confirmées par l'utilisateur sont consignées dans la matrice ;
-elles ne remplacent pas les vérifications techniques ni l'attribution des
-responsabilités. Les points restant à décider sont indiqués ci-dessous.
+elles ne remplacent pas les vérifications techniques. Les points restant à
+décider sont indiqués ci-dessous.
 
 | Axe | Proposition et bénéfice | Alternative et compromis | Questions ouvertes |
 |---|---|---|---|
-| Sources | Documents synthétiques approuvés uniquement : faux runbooks, notes techniques et jeux de test multi-formats, sans données réelles ni données sensibles de production. | Documents internes ou de production : plus représentatifs, mais autorisations, confidentialité et expurgation plus complexes. | Liste nominative des sources et validation des extracteurs ; tout connecteur réel exige une décision distincte. |
+| Sources | Documents synthétiques approuvés uniquement : faux runbooks, notes techniques et jeux de test multi-formats, sans données réelles ni données sensibles de production. | Documents internes ou de production : plus représentatifs, mais autorisations, confidentialité et expurgation plus complexes. | Créer les sources nominatives approuvées et valider les extracteurs ; tout connecteur réel exige une décision distincte. |
 | Embeddings | Évaluer [EmbeddingGemma via Ollama](https://ollama.com/library/embeddinggemma) localement, derrière un port interchangeable. | Fournisseur cloud, par exemple `text-embedding-3-small` : nécessite approbation préalable des flux et coûts ; aucun modèle cloud retenu. | Vérifier versions, dimension, conditions d'utilisation, ressources et qualité en français avant sélection. |
 | Stockage | PostgreSQL avec pgvector en local : réutilisation d'un composant connu. | Moteur vectoriel dédié : fonctionnalités et dimensionnement distincts, mais infrastructure supplémentaire. | Version de l'extension, capacités locales, migration et contrôle d'accès ; réévaluer si volume ou latence l'exigent. |
 | Génération | Démarrer localement via Ollama derrière un port interchangeable ; [Qwen3 4B](https://ollama.com/library/qwen3:4b) est un candidat selon les ressources disponibles. | Fournisseur cloud : nécessite approbation préalable des flux et coûts ; aucun modèle cloud retenu. | Vérifier versions, licence ou conditions d'utilisation, ressources, limites de contexte et qualité des réponses et citations. |
 | Architecture Java | Java 21 pour le module RAG, avec Spring AI dans les adaptateurs ; `core-service` reste dédié à l'assemblage. | Intégration directe des SDK dans les cas d'utilisation : moins d'indirection, mais dépendance aux fournisseurs et tests moins isolés. | Vérifier les versions retenues et les responsabilités des ports et adaptateurs. |
-| Accès | Source unique des droits : configuration de confiance non secrète, versionnée et protégée, associée à `sourceUri` ou `documentId` ; refus par défaut et filtrage avant constitution du contexte. | Confiance dans les métadonnées des documents ou filtrage après génération : plus simple, mais ne protège pas les contenus interdits. | Identités, valeurs des rôles et périmètres, révocation et responsable de configuration. |
+| Accès | Source unique des droits : configuration de confiance non secrète, versionnée et protégée, associée à `sourceUri` ou `documentId` ; refus par défaut et filtrage avant constitution du contexte. | Confiance dans les métadonnées des documents ou filtrage après génération : plus simple, mais ne protège pas les contenus interdits. | Autorité d'attribution des identités et mécanisme de révocation effective à définir. |
 
 Le POC local prévoit **0 € de budget cloud et aucun flux cloud** ; ce montant
 n'exclut pas les coûts matériels ou énergétiques locaux. Tout passage au cloud
@@ -57,6 +60,11 @@ comparer sur un jeu synthétique versionné la pertinence des fragments, la
 qualité des réponses françaises, les citations et les refus hors contexte.
 Consigner les versions, les paramètres, les ressources consommées et les
 résultats ; une évaluation ultérieure ne fait pas partie de T13.
+
+L'utilisateur a approuvé en conversation le 2026-12-09 l'utilisation de ces
+candidats en local et leur téléchargement si nécessaire. Ce téléchargement
+implique un accès externe distinct ; il n'autorise aucun envoi de données du
+POC à un service cloud ni l'utilisation d'un fournisseur cloud.
 
 Le choix du fournisseur d'embeddings et celui de génération sont indépendants.
 Changer de modèle d'embeddings nécessite un index compatible distinct ou sa
@@ -78,6 +86,10 @@ reste soumise au périmètre distinct et à une tâche validée pour AnalyzerEma
   PostgreSQL et d'Ollama ; les intégrations passent par des ports et adaptateurs.
   Java est retenu pour les cas d'utilisation ; les contrats d'intégration et
   les permissions restent explicites.
+- Le module `rag-service` porte les cas d'utilisation et leurs ports ; ses
+  adaptateurs d'infrastructure intègrent Ollama et pgvector. `core-service`
+  se limite au démarrage et à l'assemblage. Ces responsabilités sont une cible,
+  pas une preuve d'implémentation.
 - Pour chaque flux, consigner le destinataire, les données transmises, les
   droits, la durée de conservation et l'approbation : **à compléter**.
 
@@ -89,7 +101,6 @@ Périmètre validé : uniquement des documents synthétiques approuvés, tels qu
 faux runbooks, notes techniques et jeux de test multi-formats, sans données
 réelles ni données sensibles de production. Les sources sont envisagées sous
 `ai/rag/sources/` et déclarées dans une configuration de confiance non secrète.
-La validation du périmètre ne désigne pas encore les fichiers approuvés.
 
 | Format | Statut du périmètre | Points à valider avant support |
 |---|---|---|
@@ -100,9 +111,21 @@ La validation du périmètre ne désigne pas encore les fichiers approuvés.
 | CSV (`csv`) | Inclus dans le périmètre validé. | Encodage, séparateurs, taille et sensibilité des cellules ou métadonnées. |
 | YAML (`yml`) | Inclus dans le périmètre validé. | Encodage, analyse sûre, limites de profondeur, d'alias et de taille. |
 
-**Liste initiale nominative et approbation : à compléter.** Le périmètre des
-formats ne prouve pas qu'un fichier particulier est autorisé ni qu'un
-extracteur est disponible ou sûr ; une extension seule ne prouve pas le format.
+**Liste initiale approuvée par l'utilisateur en conversation le 2026-12-09** :
+six fichiers synthétiques à créer, dans l'environnement fictif `poc` et le
+service `rag-service`. Les rôles sont explicites, sans héritage implicite.
+
+| Document ID | Source URI relative au dépôt | Rôles d'accès |
+|---|---|---|
+| `runbook-md-01` | `ai/rag/sources/runbook-synthetique.md` | `MINDOPS_VIEWER`, `MINDOPS_OPERATOR`, `MINDOPS_ADMIN` |
+| `note-pdf-01` | `ai/rag/sources/note-technique-synthetique.pdf` | `MINDOPS_VIEWER`, `MINDOPS_OPERATOR`, `MINDOPS_ADMIN` |
+| `procedure-docx-01` | `ai/rag/sources/procedure-synthetique.docx` | `MINDOPS_OPERATOR`, `MINDOPS_ADMIN` |
+| `incidents-xml-01` | `ai/rag/sources/incidents-synthetiques.xml` | `MINDOPS_VIEWER`, `MINDOPS_OPERATOR`, `MINDOPS_ADMIN` |
+| `alertes-csv-01` | `ai/rag/sources/alertes-synthetiques.csv` | `MINDOPS_OPERATOR`, `MINDOPS_ADMIN` |
+| `parametres-yml-01` | `ai/rag/sources/parametres-synthetiques.yml` | `MINDOPS_ADMIN` |
+
+Cette liste autorise leur création ; elle ne prouve pas que les fichiers ou
+les extracteurs existent ou sont sûrs. Une extension seule ne prouve pas le format.
 Le terme `docs` désigne la documentation au sens large, pas l'ancien format
 binaire Word `.doc` ; ce dernier n'est pas approuvé par cette décision.
 
@@ -118,8 +141,11 @@ autorité de confiance, jamais d'une valeur non vérifiée du demandeur.
 - Rôles JWT approuvés : `MINDOPS_VIEWER`, `MINDOPS_OPERATOR` et
   `MINDOPS_ADMIN`, bornés par environnement et service. Une clé interne
   `X-Internal-Api-Key` doit disposer d'un périmètre restreint. L'autorité
-  d'attribution, les valeurs concrètes et le responsable de configuration
-  externe / ACL restent à désigner.
+  d'attribution des identités reste à définir. L'utilisateur est responsable
+  de la configuration et des ACL du POC ; les valeurs des six sources figurent
+  dans la liste ci-dessus.
+- Accès autorisé si un rôle explicitement listé et les périmètres environnement
+  et service de l'identité vérifiée correspondent à la configuration de la source.
 - Source absente, identification ambiguë ou ACL absente/invalide : refus
   explicite et traçable, sans ingestion.
 - Chaque fragment conserve l'identifiant et la référence de sa source, sa
@@ -144,13 +170,15 @@ de rotation immédiate pour le RAG.
 
 ### Politique de rédaction et traitement des secrets
 
-Proposition soumise à approbation : seules des données synthétiques sont
-admises ; si un secret ou une donnée non autorisée est détecté, rejeter le
+Politique approuvée par l'utilisateur en conversation le 2026-12-09 : seules
+des données synthétiques sont admises ; si un secret ou une donnée non
+autorisée est détecté, rejeter le
 document plutôt que le publier ou l'expurger automatiquement. Ne pas recopier
 le contenu détecté dans les fragments, les erreurs, les logs ou les métadonnées.
 Journaliser uniquement une référence sûre et un motif non sensible.
 
-Définir les contrôles, leur périmètre et leur gestion d'erreur : **à compléter**.
+Les contrôles, leur périmètre et leur gestion d'erreur restent à définir,
+implémenter et vérifier.
 Une détection automatique peut manquer des secrets ; une source synthétique
 n'est pas en soi une garantie d'absence de données sensibles. Les exemples et
 tests de détection utilisent uniquement des valeurs fictives.
@@ -169,16 +197,30 @@ tests de détection utilisent uniquement des valeurs fictives.
   et référence de source, section ou localisation, version, date de source
   si connue, date d'ingestion et ACL. Aucun vecteur n'est produit par T13.
 
-## Configuration et versions — exemples non validés
+## Configuration et versions du POC
 
-Exemple conceptuel non secret, à adapter après décision ; il ne constitue pas
-une configuration exécutable ni une validation :
+La proposition approuvée est une configuration de confiance versionnée et non
+secrète, déclarant les six sources, leurs identifiants, versions et ACL de la
+liste ci-dessus, ainsi que l'environnement et le service. Les services Ollama
+et PostgreSQL/pgvector restent locaux ; les identifiants sont fournis par des
+variables d'environnement, jamais enregistrés dans Git. Les versions et la
+dimension d'embedding seront renseignées après mesure.
+
+Exemple conceptuel non exécutable : les noms de propriétés et valeurs à définir
+ne constituent ni une configuration effective ni une preuve de compatibilité.
 
 ```yaml
 mindops:
   rag:
     enabled: false
+    environment: poc
+    service: rag-service
     sources-config: a-definir
+    ollama:
+      mode: local
+    storage:
+      type: pgvector
+      mode: local
     chunking:
       strategy: a-definir
       max-size: a-definir
@@ -202,6 +244,16 @@ Le socle de la PR #31 est intégré au dépôt. Avant de retenir une combinaison
 conserver les sources officielles et les résultats des tests associés ; ne pas
 confondre démarrage isolé et compatibilité fonctionnelle avec les services réels.
 
+Pour le POC, l'utilisateur a approuvé les vérifications suivantes :
+exécuter les tests locaux documentés dans `rag-service/README.md` avec un
+modèle déjà installé et une base pgvector dédiée, relever les versions et la
+dimension effective des embeddings, puis vérifier sa compatibilité avec le
+stockage. Le test pgvector actuel utilise des embeddings simulés de dimension 3
+et ne démontre pas cette compatibilité. Effectuer aussi un essai de génération
+sur une question synthétique et consigner commandes, environnement et résultats.
+Ces vérifications ne sont pas encore réalisées ; aucun test ignoré ou simulé
+ne vaut preuve d'intégration réelle.
+
 ## Matrice de décisions et d'approbations
 
 Les propositions et leurs compromis figurent dans les sections référencées.
@@ -213,18 +265,19 @@ périmètre approuvé et une référence vérifiable. « À valider » ne vaut p
 
 | Décision à approuver | Section détaillée | Choix final proposé | Responsable proposé | Date d'approbation | Preuve attendue | Statut |
 |---|---|---|---|---|---|---|
-| Sources initiales et formats | [Sources et formats](#sources-et-formats) | Documents synthétiques approuvés uniquement : md, pdf, docx, xml, csv et yml ; `docs` désigne la documentation, pas `.doc`. | Utilisateur ; identité et rôle à préciser | 2026-12-09 | [Périmètre](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549045378) et [précision sur `docs`](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) transcrits dans la PR ; liste nominative à approuver. | Périmètre validé ; liste à approuver |
-| Rôles, ACL et autorité de configuration | [Droits d'accès et provenance](#droits-daccès-et-provenance) | Configuration de confiance versionnée ; rôles JWT et clé interne bornés par environnement et service ; révocation immédiate visée. | Utilisateur ; responsable opérationnel à désigner | 2026-12-09 | [Confirmations transcrites dans la PR](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; mécanismes de révocation et valeurs concrètes à vérifier. | Principe approuvé ; mise en œuvre à vérifier |
-| Politique de rédaction et rejet des secrets | [Politique de rédaction et traitement des secrets](#politique-de-rédaction-et-traitement-des-secrets) | Données synthétiques uniquement ; rejet des secrets ou données interdites détectés, sans recopier leur contenu ; détection non exhaustive. | Responsable sécurité ; personne à désigner | Après accord | Politique et contrôles approuvés, avec référence. | À valider |
-| Embeddings et génération : modèles et versions | [Décisions T12](#décisions-t12-à-instruire) | Ollama local ; EmbeddingGemma et Qwen3 4B candidats selon ressources ; aucun modèle cloud retenu. Ports interchangeables. | Utilisateur ; responsable technique à désigner | 2026-12-09 | [Confirmation transcrite](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; versions, licences, ressources et résultats d'évaluation à vérifier. | Orientation validée ; modèles exacts à vérifier |
-| Stockage | [Décisions T12](#décisions-t12-à-instruire) | PostgreSQL et pgvector en local ; provenance, droits et identification du modèle d'embeddings ; index compatible distinct ou reconstruit lors d'un changement. | Utilisateur ; responsable technique à désigner | 2026-12-09 | [Confirmation transcrite](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; version et configuration à vérifier. | Choix validé ; configuration à vérifier |
-| Flux cloud, coûts et données autorisées | [Décisions T12](#décisions-t12-à-instruire) et [flux](#flux-et-frontières-proposés) | POC local : 0 € cloud et aucun flux cloud. Activation future uniquement après accord explicite ; région conforme et rétention minimale. | Utilisateur ; responsables sécurité et budget à désigner | 2026-12-09 | [Confirmation transcrite](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; aucun fournisseur futur approuvé. | POC local validé ; cloud futur à approuver |
-| Responsabilités Java et versions compatibles | [Décisions T12](#décisions-t12-à-instruire) et [compatibilité](#preuves-de-compatibilité-et-limites) | Java 21 et Spring AI ; vérifier les versions exactes à l'exécution et les responsabilités des composants. | Utilisateur ; responsable architecture à désigner | 2026-12-09 | [Confirmation transcrite](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; [preuves disponibles](#preuves-de-compatibilité-et-limites), compatibilité à l'exécution à vérifier. | Orientation validée ; compatibilité à vérifier |
-| Extraction et limites de découpage T13 | [Extraction, découpage et erreurs](#extraction-découpage-et-erreurs) | Découpage par sections Markdown avec limites configurables ; fixer et tester les valeurs après essais. | Responsable technique ; personne à désigner | Après accord | Limites et comportement de dépassement approuvés ; résultats de tests à produire lors de T13. | À valider |
+| Sources initiales et formats | [Sources et formats](#sources-et-formats) | Six documents synthétiques nommés, avec leurs rôles et périmètres. | Utilisateur | 2026-12-09 | Liste approuvée en conversation ; [périmètre initial](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549045378). | Liste approuvée ; fichiers à créer |
+| Rôles, ACL et autorité de configuration | [Droits d'accès et provenance](#droits-daccès-et-provenance) | Configuration de confiance versionnée ; rôles JWT et clé interne bornés par environnement et service ; révocation immédiate visée. | Utilisateur | 2026-12-09 | [Confirmation des principes](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) et responsabilité POC approuvée en conversation. | Principes approuvés ; mise en œuvre et révocation à vérifier |
+| Politique de rédaction et rejet des secrets | [Politique de rédaction et traitement des secrets](#politique-de-rédaction-et-traitement-des-secrets) | Rejet des secrets ou données interdites détectés, sans recopier leur contenu ; détection non exhaustive. | Utilisateur | 2026-12-09 | Politique approuvée en conversation. | Politique approuvée ; contrôles à implémenter et vérifier |
+| Embeddings et génération : modèles et versions | [Décisions T12](#décisions-t12-à-instruire) | Ollama local ; EmbeddingGemma et Qwen3 4B candidats ; téléchargement autorisé si nécessaire. | Utilisateur | 2026-12-09 | Propositions POC approuvées en conversation ; versions, licences, ressources et évaluations à vérifier. | Candidats approuvés ; modèles exacts à vérifier |
+| Stockage | [Décisions T12](#décisions-t12-à-instruire) | PostgreSQL et pgvector en local ; index compatible distinct ou reconstruit lors d'un changement de modèle. | Utilisateur | 2026-12-09 | [Choix confirmé](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; version et configuration à vérifier. | Choix approuvé ; configuration non vérifiée |
+| Flux cloud, coûts et données autorisées | [Décisions T12](#décisions-t12-à-instruire) et [flux](#flux-et-frontières-proposés) | POC local : 0 € cloud et aucun flux cloud ; activation future uniquement après accord explicite. | Utilisateur | 2026-12-09 | [Confirmation transcrite](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; aucun fournisseur futur approuvé. | POC local approuvé ; cloud futur à approuver |
+| Responsabilités Java et versions compatibles | [Décisions T12](#décisions-t12-à-instruire) et [compatibilité](#preuves-de-compatibilité-et-limites) | Java 21 et Spring AI ; ports et adaptateurs dans le module RAG, assemblage dans core-service. | Utilisateur | 2026-12-09 | Démarrage isolé avec doubles réussi ; services réels non vérifiés. | Orientation approuvée ; compatibilité réelle à vérifier |
+| Extraction et limites de découpage T13 | [Extraction, découpage et erreurs](#extraction-découpage-et-erreurs) | Découpage par sections proposé ; fixer et tester les valeurs après essais. | Utilisateur | Après accord | Limites et comportement de dépassement à approuver ; résultats à produire lors de T13. | À valider |
 
-L'approbation explicite de la liste des sources initiales et celle de la
-politique de rédaction sont deux prérequis distincts de T13. Une validation
-partielle ne vaut accord que pour le périmètre effectivement confirmé.
+La liste des sources initiales et la politique de rédaction ont été approuvées
+distinctement. T12 reste partiellement validée : après les vérifications,
+le responsable doit examiner les résultats et approuver explicitement la
+décision finale. Cette approbation n'est pas anticipée par les décisions POC.
 
 ## Traçabilité des critères
 
