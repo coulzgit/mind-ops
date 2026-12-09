@@ -14,7 +14,9 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.time.Clock;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -136,6 +138,66 @@ class LocalIngestionTest {
         Files.writeString(manifest, entry + entry);
         assertThatThrownBy(() -> new TrustedSourceCatalog(manifest))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void approvedRolesAreEnforcedForEveryConfiguredSource() throws Exception {
+        Path root = Path.of("..").toAbsolutePath().normalize();
+        var catalog = new TrustedSourceCatalog(root.resolve("ai/rag/sources.tsv"));
+        var reader = new LocalDocumentReader(root.resolve("ai/rag/sources"));
+        var ingestion = new IngestDocument(catalog, reader, new SecretDetector(), new TextChunker(1000), Clock.systemUTC());
+        Map<String, Set<String>> expectedRoles = Map.of(
+                "runbook-md-01", Set.of("MINDOPS_VIEWER", "MINDOPS_OPERATOR", "MINDOPS_ADMIN"),
+                "note-pdf-01", Set.of("MINDOPS_VIEWER", "MINDOPS_OPERATOR", "MINDOPS_ADMIN"),
+                "procedure-docx-01", Set.of("MINDOPS_OPERATOR", "MINDOPS_ADMIN"),
+                "incidents-xml-01", Set.of("MINDOPS_VIEWER", "MINDOPS_OPERATOR", "MINDOPS_ADMIN"),
+                "alertes-csv-01", Set.of("MINDOPS_OPERATOR", "MINDOPS_ADMIN"),
+                "parametres-yml-01", Set.of("MINDOPS_ADMIN"));
+        for (var entry : expectedRoles.entrySet()) {
+            for (String role : List.of("MINDOPS_VIEWER", "MINDOPS_OPERATOR", "MINDOPS_ADMIN")) {
+                var identity = new VerifiedIdentity("poc", "rag-service", Set.of(role));
+                if (entry.getValue().contains(role)) {
+                    assertThat(ingestion.ingest(entry.getKey(), identity))
+                            .isNotEmpty()
+                            .allSatisfy(fragment -> assertThat(fragment.source().roles())
+                                    .isEqualTo(entry.getValue()));
+                } else {
+                    assertThatThrownBy(() -> ingestion.ingest(entry.getKey(), identity))
+                            .isInstanceOf(IngestionException.class)
+                            .hasMessage("Ingestion rejected: ACCESS_DENIED [" + entry.getKey() + "]");
+                }
+            }
+        }
+    }
+
+    @Test
+    void acceptsFileAtExactByteLimitAndRejectsOneByteMore() throws Exception {
+        byte[] bytes = "a".repeat(2 * 1024 * 1024).getBytes(StandardCharsets.UTF_8);
+        Files.write(temp.resolve("boundary.md"), bytes);
+        String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        var source = new Source("boundary", "ai/rag/sources/boundary.md", "1", null,
+                "poc", "rag-service", Set.of("MINDOPS_ADMIN"), hash);
+        var reader = new LocalDocumentReader(temp);
+        assertThat(reader.read(source)).hasSize(2 * 1024 * 1024);
+        Files.write(temp.resolve("boundary.md"), new byte[bytes.length + 1]);
+        assertThatThrownBy(() -> reader.read(source))
+                .isInstanceOf(IngestionException.class)
+                .hasMessage("Ingestion rejected: LIMIT_EXCEEDED");
+    }
+
+    @Test
+    void rejectsInvalidAclAndDuplicateSourceUriInCatalog() throws Exception {
+        Path manifest = temp.resolve("sources.tsv");
+        String hash = "0".repeat(64);
+        Files.writeString(manifest, "one|ai/rag/sources/a.md|1|-|poc|rag-service||" + hash + "\n");
+        assertThatThrownBy(() -> new TrustedSourceCatalog(manifest))
+                .isInstanceOf(IllegalArgumentException.class);
+        Files.writeString(manifest,
+                "one|ai/rag/sources/a.md|1|-|poc|rag-service|MINDOPS_ADMIN|" + hash + "\n"
+                + "two|ai/rag/sources/a.md|1|-|poc|rag-service|MINDOPS_VIEWER|" + hash + "\n");
+        assertThatThrownBy(() -> new TrustedSourceCatalog(manifest))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Ambiguous trusted source configuration");
     }
 
     private void assertRejected(String filename, byte[] bytes) {

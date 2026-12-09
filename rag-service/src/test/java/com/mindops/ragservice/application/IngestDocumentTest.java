@@ -7,12 +7,15 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class IngestDocumentTest {
     private static final Source SOURCE = new Source("runbook-md-01", "ai/rag/sources/runbook-synthetique.md",
@@ -69,6 +72,87 @@ class IngestDocumentTest {
         assertThat(new TextChunker(8).split("titre\nmots suivants"))
                 .extracting(TextChunker.Chunk::text)
                 .containsExactly("titre\n", "mots ", "suivants");
+    }
+
+    @Test
+    void deniesNullIdentityAndWrongServiceBeforeReading() {
+        DocumentReader reader = mock(DocumentReader.class);
+        IngestDocument ingestion = ingestion(id -> Optional.of(SOURCE), reader);
+        var wrongService = new VerifiedIdentity("poc", "other-service", Set.of("MINDOPS_VIEWER"));
+
+        assertThatThrownBy(() -> ingestion.ingest(SOURCE.id(), null))
+                .isInstanceOf(IngestionException.class)
+                .hasMessage("Ingestion rejected: ACCESS_DENIED [runbook-md-01]");
+        assertThatThrownBy(() -> ingestion.ingest(SOURCE.id(), wrongService))
+                .isInstanceOf(IngestionException.class)
+                .hasMessage("Ingestion rejected: ACCESS_DENIED [runbook-md-01]");
+        verifyNoInteractions(reader);
+    }
+
+    @Test
+    void preservesDistinctSourceAndIngestionDatesAndFragmentPositions() {
+        Source dated = new Source("dated", "ai/rag/sources/dated.md", "v2", LocalDate.of(2025, 6, 12),
+                "poc", "rag-service", Set.of("MINDOPS_VIEWER"), "0".repeat(64));
+        IngestDocument ingestion = new IngestDocument(id -> Optional.of(dated), source -> "abcdef",
+                new SecretDetector(), new TextChunker(4), CLOCK);
+        List<Fragment> fragments = ingestion.ingest("dated", VIEWER);
+
+        assertThat(fragments).hasSize(2);
+        assertThat(fragments.get(0).id()).isEqualTo("dated:v2:0");
+        assertThat(fragments.get(0).startCodePoint()).isZero();
+        assertThat(fragments.get(0).endCodePoint()).isEqualTo(4);
+        assertThat(fragments.get(1).id()).isEqualTo("dated:v2:4");
+        assertThat(fragments.get(1).startCodePoint()).isEqualTo(4);
+        assertThat(fragments.get(1).endCodePoint()).isEqualTo(6);
+        assertThat(fragments.get(1).source().sourceDate()).isEqualTo(LocalDate.of(2025, 6, 12));
+        assertThat(fragments.get(1).ingestedAt()).isEqualTo(CLOCK.instant());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "-----BEGIN PRIVATE KEY----- fictional",
+            "-----BEGIN RSA PRIVATE KEY----- fictional",
+            "Bearer fictional-value",
+            "password=fictional-value",
+            "\"api-key\": \"fictional-value\"",
+            "secret: fictional-value",
+            "token=fictional-value"
+    })
+    void rejectsApprovedSecretMarkersBeforeSplitting(String marker) {
+        String text = "a".repeat(998) + " " + marker;
+        IngestDocument ingestion = ingestion(id -> Optional.of(SOURCE), source -> text);
+        assertThatThrownBy(() -> ingestion.ingest(SOURCE.id(), VIEWER))
+                .isInstanceOf(IngestionException.class)
+                .hasMessage("Ingestion rejected: SECRET_DETECTED [runbook-md-01]")
+                .hasMessageNotContaining("fictional");
+    }
+
+    @Test
+    void rejectsEmptyDocumentsAndPreservesSafeReaderFailure() {
+        for (String text : List.of("", " \n\t")) {
+            assertThatThrownBy(() -> ingestion(id -> Optional.of(SOURCE), source -> text)
+                    .ingest(SOURCE.id(), VIEWER))
+                    .isInstanceOf(IngestionException.class)
+                    .hasMessage("Ingestion rejected: INVALID_DOCUMENT [runbook-md-01]");
+        }
+        IngestDocument ingestion = ingestion(id -> Optional.of(SOURCE), source -> {
+            throw new IngestionException(IngestionException.Reason.LIMIT_EXCEEDED);
+        });
+        assertThatThrownBy(() -> ingestion.ingest(SOURCE.id(), VIEWER))
+                .isInstanceOf(IngestionException.class)
+                .hasMessage("Ingestion rejected: LIMIT_EXCEEDED [runbook-md-01]");
+    }
+
+    @Test
+    void enforcesConfiguredChunkLimitsForUnbrokenUnicodeText() {
+        assertThatThrownBy(() -> new TextChunker(0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new TextChunker(1001)).isInstanceOf(IllegalArgumentException.class);
+        String text = "😀".repeat(2001);
+        var chunks = new TextChunker(1000).split(text);
+        assertThat(chunks).hasSize(3);
+        assertThat(chunks).extracting(TextChunker.Chunk::start).containsExactly(0, 1000, 2000);
+        assertThat(chunks).extracting(TextChunker.Chunk::end).containsExactly(1000, 2000, 2001);
+        assertThat(chunks.stream().map(TextChunker.Chunk::text).reduce("", String::concat)).isEqualTo(text);
     }
 
     private static IngestDocument ingestion(SourceCatalog catalog, DocumentReader reader) {
