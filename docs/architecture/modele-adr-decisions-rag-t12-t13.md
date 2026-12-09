@@ -10,7 +10,8 @@ ni la réalisation des tâches.
 
 - Responsable de la décision : **à renseigner**.
 - Date et référence de l'approbation : **à renseigner après décision**.
-- Périmètre proposé : POC local d'apprentissage avec données synthétiques.
+- Périmètre proposé : POC d'apprentissage avec données synthétiques, stockage
+  local et modèles cloud envisagés, avec alternatives locales.
 - Hors périmètre : ingestion de données réelles, achat de services et
   implémentation dans le cadre de ce document. T13 exclut les embeddings,
   la recherche et la génération.
@@ -31,17 +32,40 @@ approbation dans la matrice en fin de document.
 
 | Axe | Proposition et bénéfice | Alternative et compromis | Questions ouvertes |
 |---|---|---|---|
-| Sources | Documents synthétiques explicitement autorisés ; simplicité et limitation de l'exposition. | Documents internes ou de production : plus représentatifs, mais autorisations, confidentialité et expurgation plus complexes. | Liste initiale, formats et validation des contenus. |
-| Embeddings | Modèle local multilingue via Ollama : apprentissage sans envoi du texte à un fournisseur externe. | API cloud : moins de contraintes matérielles locales, mais coûts, données transmises et dépendance fournisseur. | Modèle, version, dimension, licence, ressources et qualité en français à évaluer. |
-| Stockage | PostgreSQL avec pgvector : réutilisation d'un composant connu. | Moteur vectoriel dédié : fonctionnalités et dimensionnement distincts, mais infrastructure supplémentaire. | Version de l'extension, capacités locales, migration et contrôle d'accès. |
-| Génération | Modèle local via Ollama : expérimentation sur la machine. | Fournisseur cloud : choix de modèles et ressources externes, avec coûts et flux à approuver. | Modèle, version, licence, ressources et limites de contexte. |
-| Java / Python | Java 21 et Spring AI pour le module RAG et ses adaptateurs ; `core-service` reste dédié à l'assemblage. | Python seul ou architecture hybride : écosystème d'expérimentation plus large, mais contrats et exploitation supplémentaires. | Répartition, déclencheur et contrats d'un éventuel composant Python. |
+| Sources | Documents synthétiques explicitement autorisés ; prévoir un contrat pour d'autres sources sans activer leurs connecteurs. | Documents internes ou de production : plus représentatifs, mais autorisations, confidentialité et expurgation plus complexes. | Liste initiale, formats et validation des contenus ; tout connecteur réel exige une décision distincte. |
+| Embeddings | Évaluer `text-embedding-3-small` d'OpenAI pour le POC cloud. | [EmbeddingGemma via Ollama](https://ollama.com/library/embeddinggemma) en local : moins de flux externes, mais ressources locales et index compatible nécessaires. | Vérifier versions, dimension, conditions d'utilisation, ressources et qualité en français avant sélection. |
+| Stockage | PostgreSQL avec pgvector en local : réutilisation d'un composant connu. | Moteur vectoriel dédié : fonctionnalités et dimensionnement distincts, mais infrastructure supplémentaire. | Version de l'extension, capacités locales, migration et contrôle d'accès ; réévaluer si volume ou latence l'exigent. |
+| Génération | Évaluer un modèle cloud OpenAI pour le POC, à choisir selon disponibilité, coût et qualité. | [Qwen3 4B via Ollama](https://ollama.com/library/qwen3:4b) en local : ressources locales nécessaires et qualité à évaluer. | Vérifier versions, licence ou conditions d'utilisation, ressources, limites de contexte et qualité des réponses et citations. |
+| Java / Python | Java 21 pour le module RAG, avec Spring AI dans les adaptateurs ; `core-service` reste dédié à l'assemblage. Aucun service Python pour le premier POC. | Python seul ou architecture hybride : écosystème d'expérimentation plus large, mais contrats et exploitation supplémentaires. | Faire approuver l'écart au plan et définir le déclencheur et les contrats d'un éventuel composant Python. |
 | Accès | ACL issues d'une configuration de confiance, refus par défaut et filtrage avant constitution du contexte. | Confiance dans les métadonnées des documents ou filtrage après génération : plus simple, mais ne protège pas les contenus interdits. | Identités, rôles, révocation et autorité de configuration. |
 
-Le fonctionnement local évite un transfert intentionnel du corpus vers une API
-cloud, mais ne supprime pas les risques de fuite locale ni les coûts matériels.
-Tout passage au cloud nécessite une nouvelle approbation des données, des
-destinataires, des coûts et des mesures de protection.
+Le cloud proposé envoie les fragments et les questions utilisés pour les
+embeddings, ainsi que les questions et le contexte transmis pour la génération,
+au fournisseur concerné. Ces flux, les données, les destinataires, les coûts,
+la rétention et les protections nécessitent une approbation avant tout appel.
+L'option locale évite ces transferts intentionnels, mais conserve les risques
+de fuite locale et les coûts matériels.
+
+Les modèles proposés sont des **candidats**, non des choix finaux. Avant de les
+retenir, vérifier leur disponibilité et leurs conditions d'utilisation, puis
+comparer sur un jeu synthétique versionné la pertinence des fragments, la
+qualité des réponses françaises, les citations et les refus hors contexte.
+Consigner les versions, les paramètres, les ressources consommées et les
+résultats ; une évaluation ultérieure ne fait pas partie de T13.
+
+Le choix du fournisseur d'embeddings et celui de génération sont indépendants.
+Changer de modèle d'embeddings nécessite un index compatible distinct ou sa
+reconstruction ; ne pas supposer que les vecteurs de modèles différents sont
+interchangeables. Le basculement local vers cloud ne doit pas être silencieux
+ni transmettre des données sans autorisation préalable.
+
+Gmail, alertes, bases de données et API externes sont des extensions
+envisageables, non incluses ni approuvées pour T13. L'intégration des emails
+reste soumise au périmètre distinct et à une tâche validée pour AnalyzerEmail.
+
+Le plan versionné illustre un `rag-service` Python dans son architecture cible.
+La proposition Java ci-dessus constitue donc un écart à faire approuver ; elle
+ne modifie pas le plan et n'implique pas que cet écart soit déjà résolu.
 
 ### Flux et frontières proposés
 
@@ -89,7 +113,9 @@ contenu du document ou d'une valeur non vérifiée fournie par le demandeur.
 - Source absente, identification ambiguë ou ACL absente/invalide : refus
   explicite et traçable, sans ingestion.
 - Chaque fragment conserve l'identifiant et la référence de sa source, sa
-  version, sa date et les droits issus de la configuration de confiance.
+  version, la date de la source lorsqu'elle est connue, la date d'ingestion
+  et les droits issus de la configuration de confiance. Les deux dates ont
+  des significations distinctes ; une date de source inconnue reste explicite.
 - Révocation ou modification des ACL : définir avant exploitation comment
   retirer ou réviser les fragments existants et empêcher leur utilisation
   pendant la mise à jour ; ne pas supposer que les droits copiés restent valides.
@@ -118,8 +144,8 @@ tests de détection utilisent uniquement des valeurs fictives.
 - Retourner une erreur explicite et traçable sans exposer de contenu ou de
   secrets ; ne pas traiter un échec comme une ingestion réussie.
 - Contrat envisagé d'un fragment : identifiant, contenu autorisé, identifiant
-  et référence de source, section ou localisation, version, date et ACL.
-  Aucun vecteur n'est produit par T13.
+  et référence de source, section ou localisation, version, date de source
+  si connue, date d'ingestion et ACL. Aucun vecteur n'est produit par T13.
 
 ## Configuration et versions — exemples non validés
 
@@ -141,27 +167,42 @@ mindops:
       dimension: a-definir
 ```
 
-Le modèle d'ADR-012 propose Java 21, Spring Boot 4.1.1 et Spring AI 2.0.3.
-La résolution Maven de ces dépendances a été obtenue lors de la préparation
-du socle ; elle ne prouve pas leur compatibilité fonctionnelle à l'exécution.
-Avant de retenir une combinaison, renseigner les versions exactes, les sources
-officielles, les commandes, les résultats et les limites des vérifications.
-La version et la dimension d'un modèle ne doivent pas être inventées.
+### Preuves de compatibilité et limites
+
+| Élément | Preuve disponible ou attendue | Statut |
+|---|---|---|
+| Spring Boot et Spring AI | La [documentation officielle Spring AI](https://docs.spring.io/spring-ai/reference/getting-started.html) indique que Spring AI 2.0.x prend en charge Spring Boot 4.0.x et 4.1.x. Cela appuie la combinaison proposée, sans prouver le fonctionnement de notre application. | Documenté au niveau des familles de versions. |
+| Java 21, Spring Boot 4.1.1, Spring AI 2.0.3 | Sur la branche du socle associée à la [PR #31](https://github.com/coulzgit/mind-ops/pull/31), `.\mvnw.cmd test-compile --batch-mode --no-transfer-progress` a réussi et `.\mvnw.cmd -pl rag-service dependency:tree '-Dincludes=org.springframework.ai' --batch-mode --no-transfer-progress` a résolu les dépendances Spring AI 2.0.3. | Résolution obtenue ; aucun code RAG à compiler et aucune preuve de compatibilité à l'exécution. |
+| Démarrage et intégrations | Tester le démarrage ciblé avec les versions exactes, puis les adaptateurs Ollama et pgvector séparément lorsque leur intégration est autorisée et dans le périmètre. Consigner commandes, environnement et résultats. | À réaliser ; aucun démarrage Spring AI, appel Ollama ou connexion pgvector n'a été validé par les vérifications ci-dessus. |
+| Modèles et extension pgvector | Vérifier versions, tags et digests, dimensions effectives des embeddings, licence, ressources et compatibilité avec la configuration de stockage retenue. | À vérifier ; ne pas inventer les versions ni les dimensions. |
+
+Le socle de la PR #31 est distinct de la branche portant ce document. Avant de
+retenir une combinaison, conserver les sources officielles et les résultats des
+tests associés ; ne pas confondre résolution Maven et compatibilité fonctionnelle.
 
 ## Matrice de décisions et d'approbations
 
-Renseigner uniquement des approbations effectives et leurs références ; une
-case vide ou un statut « à valider » ne vaut pas accord.
+Les propositions et leurs compromis figurent dans les sections référencées.
+Les choix et rôles ci-dessous sont **proposés**, pas encore finaux ni attribués.
+La date est celle de l'approbation effective, à renseigner après celle-ci ; la
+colonne preuve indique les éléments attendus, pas des approbations existantes.
+Pour chaque accord, consigner le nom et le rôle du responsable, la date, le
+périmètre approuvé et une référence vérifiable. « À valider » ne vaut pas accord.
 
-| Décision à approuver | Choix final | Responsable, date et référence | Statut |
-|---|---|---|---|
-| Sources initiales et formats | À définir | À renseigner | À valider |
-| Rôles, ACL et autorité de configuration | À définir | À renseigner | À valider |
-| Politique de rédaction et rejet des secrets | À définir | À renseigner | À valider |
-| Embeddings et génération : modèles et versions | À définir | À renseigner | À valider |
-| Stockage, flux, coûts et données autorisées | À définir | À renseigner | À valider |
-| Frontières Java/Python et versions compatibles | À définir | À renseigner | À valider |
-| Extraction et limites de découpage T13 | À définir | À renseigner | À valider |
+| Décision à approuver | Section détaillée | Choix final proposé | Responsable proposé | Date d'approbation | Preuve attendue | Statut |
+|---|---|---|---|---|---|---|
+| Sources initiales et formats | [Sources et formats](#sources-et-formats) | Liste explicite de fichiers Markdown synthétiques ; autres formats et connecteurs soumis à décisions distinctes. | Responsable produit, avec avis sécurité ; personne à désigner | Après accord | Liste exacte et référence d'approbation du périmètre. | À valider |
+| Rôles, ACL et autorité de configuration | [Droits d'accès et provenance](#droits-daccès-et-provenance) | Configuration de confiance protégée, droits propagés, refus par défaut ; procédure de révocation à définir avant exploitation. | Responsable sécurité et propriétaire des sources ; personnes à désigner | Après accord | Rôles, autorité et procédure approuvés, avec référence. | À valider |
+| Politique de rédaction et rejet des secrets | [Politique de rédaction et traitement des secrets](#politique-de-rédaction-et-traitement-des-secrets) | Données synthétiques uniquement ; rejet des secrets ou données interdites détectés, sans recopier leur contenu ; détection non exhaustive. | Responsable sécurité ; personne à désigner | Après accord | Politique et contrôles approuvés, avec référence. | À valider |
+| Embeddings et génération : modèles et versions | [Décisions T12](#décisions-t12-à-instruire) | Évaluer `text-embedding-3-small` et une génération OpenAI à choisir ; alternatives locales EmbeddingGemma et Qwen3 4B via Ollama. Versions et résultats à vérifier. | Responsable technique, avec avis sécurité et budget ; personnes à désigner | Après accord | Approbation des modèles et versions, licences, disponibilité et résultats d'évaluation. | À valider |
+| Stockage | [Décisions T12](#décisions-t12-à-instruire) | PostgreSQL et pgvector en local ; provenance, droits et identification du modèle d'embeddings ; index compatible distinct ou reconstruit lors d'un changement. | Responsable technique ; personne à désigner | Après accord | Version, configuration et stockage approuvés. | À valider |
+| Flux cloud, coûts et données autorisées | [Décisions T12](#décisions-t12-à-instruire) et [flux](#flux-et-frontières-proposés) | Fragments et questions synthétiques seulement ; limites de coût et conditions de rétention et de région à approuver. Pas de basculement silencieux vers le cloud. | Responsables sécurité et budget ; personnes à désigner | Après accord | Accord explicite sur fournisseur, données, destinataires, coûts, région et rétention. | À valider |
+| Frontières Java/Python et versions compatibles | [Décisions T12](#décisions-t12-à-instruire) et [compatibilité](#preuves-de-compatibilité-et-limites) | Java 21 et Spring AI ; pas de service Python initial ; approuver l'écart au plan et vérifier les versions exactes à l'exécution. | Responsable architecture ; personne à désigner | Après accord | Approbation de l'écart et résultats de compatibilité ; [preuves déjà disponibles](#preuves-de-compatibilité-et-limites). | À valider |
+| Extraction et limites de découpage T13 | [Extraction, découpage et erreurs](#extraction-découpage-et-erreurs) | Découpage par sections Markdown avec limites configurables ; fixer et tester les valeurs après essais. | Responsable technique ; personne à désigner | Après accord | Limites et comportement de dépassement approuvés ; résultats de tests à produire lors de T13. | À valider |
+
+L'approbation explicite de la liste des sources initiales et celle de la
+politique de rédaction sont deux prérequis distincts de T13. Une validation
+partielle ne vaut accord que pour le périmètre effectivement confirmé.
 
 ## Traçabilité des critères
 
