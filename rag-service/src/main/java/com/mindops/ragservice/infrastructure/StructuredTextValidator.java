@@ -1,8 +1,11 @@
 package com.mindops.ragservice.infrastructure;
 
+import com.mindops.ragservice.application.IngestionException;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.StringReader;
+import java.util.Map;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParserFactory;
@@ -36,6 +39,10 @@ final class StructuredTextValidator {
                 if (++depth > 50) {
                     throw new SAXException("XML nesting limit exceeded");
                 }
+                rejectField(qName);
+                for (int i = 0; i < attributes.getLength(); i++) {
+                    rejectField(attributes.getQName(i));
+                }
             }
 
             @Override
@@ -47,8 +54,12 @@ final class StructuredTextValidator {
 
     void csv(String text) throws IOException {
         try (CSVParser parser = CSVFormat.RFC4180.parse(new StringReader(text))) {
-            for (var ignored : parser) {
-                // Consume every record so malformed trailing input is rejected.
+            for (var record : parser) {
+                if (record.getRecordNumber() == 1) {
+                    record.forEach(StructuredTextValidator::rejectField);
+                } else if (record.size() > 0) {
+                    rejectField(record.get(0));
+                }
             }
         }
     }
@@ -59,6 +70,25 @@ final class StructuredTextValidator {
         options.setNestingDepthLimit(50);
         options.setCodePointLimit(2 * 1024 * 1024);
         options.setAllowDuplicateKeys(false);
-        new Yaml(new SafeConstructor(options)).load(text);
+        inspectYaml(new Yaml(new SafeConstructor(options)).load(text));
+    }
+
+    private static void inspectYaml(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            for (var entry : map.entrySet()) {
+                if (entry.getKey() instanceof String key) {
+                    rejectField(key);
+                }
+                inspectYaml(entry.getValue());
+            }
+        } else if (value instanceof Iterable<?> values) {
+            values.forEach(StructuredTextValidator::inspectYaml);
+        }
+    }
+
+    private static void rejectField(String name) {
+        if (SensitiveField.matches(name)) {
+            throw new IngestionException(IngestionException.Reason.SECRET_DETECTED);
+        }
     }
 }

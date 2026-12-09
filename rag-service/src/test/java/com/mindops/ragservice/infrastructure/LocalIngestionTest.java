@@ -16,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.time.Clock;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -75,6 +76,34 @@ class LocalIngestionTest {
         assertRejected("sample.xml", xml.getBytes(StandardCharsets.UTF_8));
         String deep = "<a>".repeat(51) + "x" + "</a>".repeat(51);
         assertRejected("sample.xml", deep.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void rejectsSensitiveStructuredFieldsWithoutExposingTheirValues() {
+        for (var entry : Map.of(
+                "sample.xml", "<root><password>fictional-value</password></root>",
+                "attribute.xml", "<root api-key=\"fictional-value\"/>",
+                "namespace.xml", "<r xmlns:x=\"urn:test\"><x:ToKeN>fictional-value</x:ToKeN></r>",
+                "sample.csv", "name,password\nservice,fictional-value\n",
+                "keyvalue.csv", "key,value\nsecret,fictional-value\n",
+                "sample.yml", "nested:\n  - api-key: fictional-value\n").entrySet()) {
+            assertThatThrownBy(() -> extractor.extract(entry.getKey(), entry.getValue().getBytes(StandardCharsets.UTF_8)))
+                    .isInstanceOf(IngestionException.class)
+                    .hasMessage("Ingestion rejected: SECRET_DETECTED")
+                    .hasMessageNotContaining("fictional-value");
+        }
+    }
+
+    @Test
+    void rejectsTruncatedAndDamagedPdfRatherThanRecoveringPartialText() throws Exception {
+        byte[] pdf = Files.readAllBytes(Path.of("..", "ai", "rag", "sources", "note-technique-synthetique.pdf"));
+        for (int removed : new int[]{6, 20, 50, 100}) {
+            assertRejected("sample.pdf", Arrays.copyOf(pdf, pdf.length - removed));
+        }
+        String original = new String(pdf, StandardCharsets.ISO_8859_1);
+        String damaged = original.replaceFirst("startxref\\s+\\d+", "startxref\n999999");
+        assertThat(damaged).isNotEqualTo(original);
+        assertRejected("sample.pdf", damaged.getBytes(StandardCharsets.ISO_8859_1));
     }
 
     @Test
