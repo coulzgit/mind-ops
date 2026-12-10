@@ -178,6 +178,28 @@ et, pour une source connue, son identifiant de configuration, jamais le contenu.
 Les fragments sont retournés en mémoire : aucune indexation, recherche,
 génération ou transmission cloud n'est effectuée.
 
+## Indexation des fragments T14
+
+`IndexFragments` est le cas d'utilisation d'indexation. Il reçoit des fragments
+déjà vérifiés par T13, demande leur embedding puis transmet l'enregistrement
+au port `FragmentIndexPort`. Les ports `EmbeddingPort` et `FragmentIndexPort`
+isolent la logique de Gemini et de pgvector.
+
+`GeminiEmbeddingAdapter` encode via Gemini avec une erreur stable
+`EMBEDDING_FAILED`, sans propager le détail du fournisseur. `PgVectorFragmentIndexAdapter`
+effectue un upsert PostgreSQL sur l'identifiant du fragment
+(`sourceId:version:startCodePoint`). Une réindexation de la même version met à
+jour l'enregistrement au lieu d'en créer un doublon. Le stock conserve le texte,
+la provenance, la version, les droits, les positions, les empreintes et les
+dates. L'index utilise des vecteurs Gemini de 768 dimensions.
+
+La migration `V4__rag_fragment_index.sql` crée la table RAG. Elle suppose que
+l'extension `vector` est déjà disponible dans la base PostgreSQL. Aucun appel
+cloud ni aucune configuration de clé n'est requis pour les tests unitaires.
+L'intégration pgvector reste désactivée sans
+`MINDOPS_TEST_PGVECTOR_URL`, `MINDOPS_TEST_PGVECTOR_USER` et
+`MINDOPS_TEST_PGVECTOR_PASSWORD`.
+
 Tests ciblés sous Java 21 :
 
 ```powershell
