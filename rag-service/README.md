@@ -45,6 +45,19 @@ $env:MINDOPS_TEST_GEMINI = 'true'
 Un succès prouve uniquement une génération de texte ; il ne valide ni les
 embeddings, ni leur dimension, ni la qualité RAG, ni la clôture de T12.
 
+`GeminiEmbeddingLiveIntegrationTest` envoie un unique texte synthétique à
+`gemini-embedding-001` (dimension demandée 768, type `RETRIEVAL_DOCUMENT`) et
+vérifie que le vecteur renvoyé a 768 dimensions. Il est ignoré sauf si
+`MINDOPS_TEST_GEMINI_EMBEDDING=true` ; mêmes conditions de clé et d'éligibilité :
+
+```powershell
+$env:MINDOPS_TEST_GEMINI_EMBEDDING = 'true'
+.\mvnw.cmd -pl rag-service '-Dtest=GeminiEmbeddingLiveIntegrationTest' test --batch-mode --no-transfer-progress
+```
+
+Un succès ne valide ni le stockage de ces vecteurs dans pgvector, ni la
+qualité de recherche.
+
 ## Ingestion synthétique T13
 
 `IngestDocument` est un cas d'utilisation Java appelé par un composant de
