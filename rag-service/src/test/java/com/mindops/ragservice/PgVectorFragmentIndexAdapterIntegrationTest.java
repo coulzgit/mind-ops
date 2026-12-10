@@ -44,6 +44,8 @@ class PgVectorFragmentIndexAdapterIntegrationTest {
                 assertThat(found.roles()).containsExactly("MINDOPS_VIEWER");
                 assertThat(found.sourceDate()).isEqualTo(LocalDate.of(2026, 1, 1));
                 assertThat(found.sha256()).isEqualTo("0".repeat(64));
+                assertThat(found.embedding()).hasSize(768);
+                assertThat(found.embedding()[0]).isEqualTo(1);
             });
         } finally {
             datasource.destroy();
