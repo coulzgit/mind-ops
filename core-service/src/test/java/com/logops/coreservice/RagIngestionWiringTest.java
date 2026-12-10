@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
+import org.springframework.core.env.Profiles;
 import org.springframework.util.ClassUtils;
 
 @SpringBootTest(properties = {
@@ -41,5 +42,21 @@ class RagIngestionWiringTest {
         assertThat(ClassUtils.isPresent("org.springframework.ai.vectorstore.pgvector.PgVectorStore",
                 getClass().getClassLoader())).isFalse();
         assertThat(context.getBeansOfType(IngestAndIndexDocumentPort.class)).isEmpty();
+    }
+
+    @Test
+    void enablesTheGeminiEmbeddingModelOnlyWithTheOptInProfile() throws ClassNotFoundException {
+        String modelName = "org.springframework.ai.google.genai.text.GoogleGenAiTextEmbeddingModel";
+        boolean indexingProfileActive = context.getEnvironment().acceptsProfiles(Profiles.of("rag-indexing"));
+        boolean modelAvailable = ClassUtils.isPresent(modelName, getClass().getClassLoader());
+
+        if (indexingProfileActive) {
+            assertThat(modelAvailable).isTrue();
+            assertThat(context.getBeanNamesForType(ClassUtils.forName(modelName, getClass().getClassLoader())))
+                    .hasSize(1);
+        } else if (modelAvailable) {
+            assertThat(context.getBeanNamesForType(ClassUtils.forName(modelName, getClass().getClassLoader())))
+                    .isEmpty();
+        }
     }
 }
