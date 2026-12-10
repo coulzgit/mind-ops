@@ -2,7 +2,7 @@
 
 ## Références et périmètre
 
-- Lire `.project/planning/plan.md` avant toute tâche liée au projet. C'est la référence versionnée pour les objectifs, les phases et les critères d'acceptation ; ne pas utiliser une copie de session comme source de vérité.
+- Lire `.project-management/planning/plan.md` avant toute tâche liée au projet. C'est la référence versionnée pour les objectifs, les phases et les critères d'acceptation ; ne pas utiliser une copie de session comme source de vérité.
 - Vérifier l'état réel du dépôt avant d'agir : l'arborescence et les composants du plan sont une **cible**, pas une preuve qu'ils existent ou fonctionnent déjà. En particulier, stabiliser le socle Maven fait partie de la première phase.
 - Appliquer la demande de l'utilisateur à une tâche délimitée du plan ; respecter l'ordre de la section 6 et ses prérequis, sauf instruction explicite. Ne pas implémenter les phases suivantes par anticipation.
 - En cas de contradiction entre la demande, le plan et l'état du code, signaler le conflit et demander une clarification si une décision fonctionnelle ou architecturale est nécessaire. Ne pas inventer d'intégration, d'identifiants ou de comportement.
@@ -12,7 +12,7 @@
 
 - Avant de modifier des fichiers, vérifier la branche et l'état du dépôt. Ne jamais committer ou pousser directement sur `master` ou `main`.
 - Sur une branche protégée, créer une branche dédiée à la tâche à partir de la base locale appropriée, après vérification de son état. Format : `<type>/<yyyymmdd_nom-court-tache>`, avec `feat`, `fix`, `tech`, `docs` ou `release`. Ne pas écraser, annuler ou embarquer les modifications préexistantes d'autrui.
-- Une branche traite une tâche délimitée ; ne pas mélanger de fonctionnalités sans rapport. Le rôle Planner intervient sur les plans dans `.project/planning/` ; le rôle Implementer réalise la tâche validée et ses tests. Les instructions et la documentation associées peuvent être modifiées lorsque la demande le nécessite.
+- Une branche traite une tâche délimitée ; ne pas mélanger de fonctionnalités sans rapport. Le rôle Planner intervient sur les plans dans `.project-management/planning/` ; le rôle Implementer réalise la tâche validée et ses tests. Les instructions et la documentation associées peuvent être modifiées lorsque la demande le nécessite.
 - Avant tout commit, examiner le statut et les diffs, puis indexer uniquement les fichiers concernés. Utiliser les Conventional Commits. Ne pas utiliser `git add .` à l'aveugle.
 - Respecter le modèle de PR du dépôt et y indiquer les vérifications et leurs résultats. Ne jamais merger vers `master` ou `main` : le merge relève d'une validation humaine.
 
@@ -42,7 +42,7 @@
 - Les dépendances de code pointent vers les couches internes. Mapper les DTO, entités de persistance et modèles externes aux frontières ; ne pas exposer ces types dans le domaine. Tester les règles de dépendance, par exemple avec ArchUnit lorsque celui-ci est en place.
 - Garder LogService, RAG et les intégrations dans leurs responsabilités propres. Prévoir AnalyzerEmail comme extension indépendante : son implémentation effective exige une tâche et un périmètre validés.
 - Jira, MCP, modèles GenAI, stockage et collecte de logs passent par des ports et adaptateurs ; ne pas coupler les règles métier à un fournisseur.
-- Conserver les plans dans `.project/planning/`, les instructions Copilot dans `.github/`, et les autres ressources d'agents et du RAG hors des répertoires de code source, conformément au plan. Ne pas déplacer les configurations attendues par les outils hors de leurs emplacements reconnus.
+- Conserver les plans dans `.project-management/planning/`, les instructions Copilot dans `.github/`, et les autres ressources d'agents et du RAG hors des répertoires de code source, conformément au plan. Ne pas déplacer les configurations attendues par les outils hors de leurs emplacements reconnus.
 
 ## Sécurité, RAG et intégrations
 

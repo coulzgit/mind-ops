@@ -17,10 +17,14 @@ mind-ops/
   pom.xml
   docker-compose.yml
   README.md
-  .project/
+  .project-management/
     planning/
       plan.md
       issues/
+  .github/
+    copilot-instructions.md
+    agents/
+    prompts/
   docs/
     architecture/
     runbooks/
@@ -28,12 +32,12 @@ mind-ops/
     copilot/
       instructions/
       prompts/
-        mcp/
-          servers/
-      rag/
-        sources/
-        corpus/
-        eval/
+      mcp/
+        servers/
+    rag/
+      sources/
+      corpus/
+      eval/
   log-service/
     src/main/java/com/mindops/logservice/
       domain/
@@ -166,14 +170,17 @@ Les adaptateurs Jira et MCP Server restent en infrastructure:
 
 ## 4. Organisation des fichiers IA
 
-Le pilotage du projet reste dans `.project/planning/`, les configurations et
-prompts attendus par GitHub Copilot dans `.github/`, et les ressources RAG et
-autres ressources IA dans `ai/`.
+Le pilotage du projet reste dans `.project-management/planning/`. Les instructions,
+agents, prompts et configurations attendus par GitHub Copilot restent dans
+`.github/`, aux emplacements reconnus par les outils. Les autres ressources IA,
+notamment celles du RAG, restent sous `ai/` hors des repertoires `src/main` et
+`src/test`.
 
-Les instructions, prompts, evaluations RAG, corpus source, exemples et connaissances des agents restent sous `ai/` hors des repertoires `src/main` et `src/test`.
-
-- `ai/copilot/instructions/`: instructions techniques reutilisables.
-- `ai/copilot/prompts/`: prompts de generation, analyse et revue.
+- `.github/copilot-instructions.md`, `.github/agents/` et `.github/prompts/`:
+  instructions, agents et prompts reconnus par GitHub Copilot.
+- `ai/copilot/instructions/`: eventuelles instructions techniques reutilisables,
+  autres que les fichiers reconnus par GitHub Copilot.
+- `ai/copilot/prompts/`: eventuels prompts reutilisables hors de GitHub Copilot.
 - `ai/copilot/mcp/servers/`: declarations MCP, noms d'outils, allowlists et instructions d'utilisation non secretes.
 - `ai/rag/sources/`: sources autorisees a ingérer.
 - `ai/rag/corpus/`: representations generées, si elles sont necessaires.

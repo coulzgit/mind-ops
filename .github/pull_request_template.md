@@ -1,5 +1,5 @@
 ## Objectif de la tâche
-<!-- Référence à l'étape du plan (.project/planning/plan.md) -->
+<!-- Référence à l'étape du plan (.project-management/planning/plan.md) -->
 
 ## Changements effectués
 - ...

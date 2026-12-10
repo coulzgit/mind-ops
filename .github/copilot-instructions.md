@@ -1,6 +1,6 @@
 # Instructions GitHub Copilot — Mind Ops
 
-Lire `AGENTS.md` à la racine pour la gouvernance complète et `.project/planning/plan.md` pour le plan versionné. Appliquer les deux à chaque tâche concernée ; le plan décrit une architecture cible, pas nécessairement les fonctionnalités déjà présentes.
+Lire `AGENTS.md` à la racine pour la gouvernance complète et `.project-management/planning/plan.md` pour le plan versionné. Appliquer les deux à chaque tâche concernée ; le plan décrit une architecture cible, pas nécessairement les fonctionnalités déjà présentes.
 
 ## Travail guidé par le plan
 
