@@ -19,6 +19,10 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 @SpringBootTest(classes = SpringAiCompatibilityTest.Configuration.class, properties = {
         "spring.main.web-application-type=none",
+        "spring.ai.model.chat=ollama",
+        "spring.ai.model.embedding=ollama",
+        "spring.ai.model.embedding.text=none",
+        "spring.autoconfigure.exclude=org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiEmbeddingConnectionAutoConfiguration",
         "spring.ai.ollama.base-url=http://127.0.0.1:1",
         "spring.ai.ollama.init.pull-model-strategy=never",
         "spring.ai.vectorstore.pgvector.initialize-schema=false"

@@ -5,12 +5,45 @@ le réacteur Maven Mind Ops, avec Java 21 et Spring Boot 4.1.1 hérités du
 parent. Le pipeline d'ingestion en mémoire est assemblé dans `core-service`
 uniquement sur activation explicite ; il n'active ni modèle ni indexation.
 
-Le choix provisoire du POC a depuis basculé vers Gemini cloud : les dépendances
-et tests Ollama décrits ci-dessous sont historiques, pas une intégration Gemini.
-Les modèles, flux synthétiques et conditions préalables sont documentés dans
-l'[ADR](../docs/architecture/modele-adr-decisions-rag-t12-t13.md). Aucun appel
-Gemini réel ne doit être effectué avant vérification de l'éligibilité gratuite
-et des conditions applicables au compte ; le budget approuvé est de 0 €.
+Le choix provisoire du POC a depuis basculé vers Gemini cloud. Les starters
+`spring-ai-starter-model-google-genai` et
+`spring-ai-starter-model-google-genai-embedding` sont ajoutés au module, gérés par
+le BOM Spring AI 2.0.3 ; les dépendances et tests Ollama restent historiques.
+Comme les autres starters Spring AI, ils sont exclus de `core-service` :
+l'application n'active aucun modèle tant que la génération RAG (T14) n'est
+pas autorisée. Les modèles, flux synthétiques et conditions préalables sont
+documentés dans l'[ADR](../docs/architecture/modele-adr-decisions-rag-t12-t13.md).
+Le budget approuvé est de 0 € et seules des données synthétiques sont autorisées.
+
+Sans clé API, l'autoconfiguration des embeddings Gemini exige un projet Vertex AI
+et fait échouer le démarrage. Tout contexte Spring incluant ces starters doit
+donc sélectionner explicitement ses fournisseurs : `spring.ai.model.chat`,
+`spring.ai.model.embedding` (Ollama) et `spring.ai.model.embedding.text`
+(Gemini), et exclure `GoogleGenAiEmbeddingConnectionAutoConfiguration` lorsque
+Gemini n'est pas utilisé. `GeminiSpringAiConfigurationTest` vérifie la
+sélection de Gemini avec une clé fictive, sans appel réseau.
+
+Les autres artefacts du BOM (Anthropic, OpenAI, Azure Vector Store,
+`spring-ai-pdf-document-reader`, `spring-ai-vector-store-advisor`) ne sont pas
+ajoutés : ils ne correspondent à aucun choix de l'ADR ou relèvent de la
+recherche et génération (T14). L'extraction PDF reste assurée par le lecteur
+strict existant.
+
+### Essai Gemini réel isolé
+
+`GeminiLiveIntegrationTest` envoie un unique prompt synthétique à
+`gemini-flash-latest` (température 0,2, 2 048 tokens maximum, un candidat).
+Il est ignoré sauf si `MINDOPS_TEST_GEMINI=true`. La clé `GEMINI_API_KEY` doit
+être fournie par l'environnement, jamais versionnée ni affichée. Ne lancer
+l'essai qu'après vérification de l'éligibilité gratuite du compte :
+
+```powershell
+$env:MINDOPS_TEST_GEMINI = 'true'
+.\mvnw.cmd -pl rag-service '-Dtest=GeminiLiveIntegrationTest' test --batch-mode --no-transfer-progress
+```
+
+Un succès prouve uniquement une génération de texte ; il ne valide ni les
+embeddings, ni leur dimension, ni la qualité RAG, ni la clôture de T12.
 
 ## Ingestion synthétique T13
 
