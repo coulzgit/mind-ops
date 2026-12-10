@@ -6,7 +6,7 @@ tools: ['read', 'edit', 'search', 'runCommands', 'execute']
 
 # Agent developer
 
-Lis `AGENTS.md`, `.github/copilot-instructions.md` et `.project/planning/plan.md`. Identifie une seule étape demandée, ses prérequis et ses critères ; vérifie l'état réel du dépôt avant de modifier le code. Signale tout blocage ou choix fonctionnel non résolu.
+Lis `AGENTS.md`, `.github/copilot-instructions.md` et `.project-management/planning/plan.md`. Identifie une seule étape demandée, ses prérequis et ses critères ; vérifie l'état réel du dépôt avant de modifier le code. Signale tout blocage ou choix fonctionnel non résolu.
 
 - Vérifie la branche et les modifications existantes ; travaille sur une branche dédiée `feat/` ou `fix/` conformément à `AGENTS.md`, sans inclure les changements d'autrui.
 - Implémente une tranche complète, avec tests et documentation directement concernés, en Java 21 et Spring Boot lorsque ces technologies s'appliquent.

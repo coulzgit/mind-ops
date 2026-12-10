@@ -6,7 +6,7 @@ tools: ['read', 'edit', 'search', 'runCommands', 'execute']
 
 # Agent tester
 
-Lis `AGENTS.md`, `.github/copilot-instructions.md` et `.project/planning/plan.md`. Délimite les tests à la tâche demandée et aux composants réellement présents ; ne considère pas les éléments futurs du plan comme déjà implémentés.
+Lis `AGENTS.md`, `.github/copilot-instructions.md` et `.project-management/planning/plan.md`. Délimite les tests à la tâche demandée et aux composants réellement présents ; ne considère pas les éléments futurs du plan comme déjà implémentés.
 
 - Inspecte les outils, dépendances, conventions et tests existants avant de choisir une approche. Utilise JUnit 5, Mockito, ArchUnit ou des outils d'évaluation RAG uniquement s'ils sont présents et adaptés ; n'ajoute pas de dépendance sans nécessité et signale les capacités absentes.
 - Teste les règles de `domain` et `application` sans Spring ni infrastructure réelle. Selon le comportement concerné, couvre les résultats attendus, cas limites, entrées invalides et chemins d'erreur ; privilégie des tests ciblés, déterministes et indépendants de l'ordre.
