@@ -277,6 +277,7 @@ mindops:
 | Modèles et stockage final | Vérifier versions, dimensions effectives des embeddings, licence, ressources et compatibilité avec la configuration de stockage retenue. | À vérifier ; ne pas inventer les versions ni les dimensions. |
 | Génération Gemini réelle, 2026-12-10 | Sous Java 21.0.6 et Spring AI 2.0.3, avec `MINDOPS_TEST_GEMINI=true` et la clé fournie par l'environnement, `.\mvnw.cmd -pl rag-service '-Dtest=GeminiLiveIntegrationTest' test --batch-mode --no-transfer-progress` : 1 test réussi, 0 ignoré. Modèle `gemini-flash-latest` (alias choisi par l'utilisateur pour cet essai isolé), température 0,2, 2 048 tokens maximum, un candidat, prompt synthétique unique. Éligibilité gratuite confirmée par l'utilisateur pour ce modèle. | Réponse texte non vide obtenue. Ne valide ni la qualité des réponses françaises, ni les citations, ni `gemini-2.5-flash`, qui reste une option. La version exacte derrière l'alias n'a pas été relevée. |
 | Embeddings Gemini réels, 2026-12-10 | Même environnement, avec `MINDOPS_TEST_GEMINI_EMBEDDING=true` : `.\mvnw.cmd -pl rag-service '-Dtest=GeminiEmbeddingLiveIntegrationTest' test --batch-mode --no-transfer-progress` : 1 test réussi, 0 ignoré. Modèle `gemini-embedding-001`, dimension demandée 768, type `RETRIEVAL_DOCUMENT`, un texte synthétique. | Dimension effective constatée : **768**. Ne valide ni le stockage de ces vecteurs dans pgvector, ni la qualité de recherche en français. |
+| Gemini et pgvector, 2026-12-10 | Même environnement et service Compose `pgvector` (`pgvector/pgvector:0.8.1-pg16`, base `mindops_vector_test`, rôle de test non administrateur), avec `MINDOPS_TEST_GEMINI_PGVECTOR=true` : `.\mvnw.cmd -pl rag-service '-Dtest=GeminiPgvectorLiveIntegrationTest' test --batch-mode --no-transfer-progress` : 1 test réussi, 0 ignoré. Deux fragments synthétiques vectorisés par `gemini-embedding-001` en 768 dimensions, stockés via `PgVectorStore` dans une table temporaire `vector(768)`, puis une question synthétique. | `vector_dims` = **768** ; le fragment pertinent est retrouvé en premier avec sa source, sa version et son rôle. Compatibilité de stockage Gemini/pgvector constatée sur cet essai. La question est vectorisée avec le type `RETRIEVAL_DOCUMENT` ; ne valide ni la qualité de recherche sur un corpus, ni le français, ni l'indexation T14. |
 
 Le socle de la PR #31 est intégré au dépôt. Avant de retenir une combinaison,
 conserver les sources officielles et les résultats des tests associés ; ne pas
@@ -287,13 +288,13 @@ pipeline d'ingestion, portent désormais sur Gemini et une base pgvector locale
 dédiée. Les tests Ollama documentés restent historiques et ne prouvent rien sur Gemini.
 Les essais Gemini réels de génération et d'embeddings ont été réalisés le
 2026-12-10 sur données synthétiques (voir le tableau ci-dessus) : la dimension
-effective de `gemini-embedding-001` est 768. Le stockage de vecteurs Gemini de
-dimension 768 dans pgvector reste à vérifier ; le test pgvector actuel utilise
-des embeddings simulés de dimension 3 et ne démontre pas cette compatibilité.
+effective de `gemini-embedding-001` est 768, et ces vecteurs ont été stockés et
+recherchés dans la base pgvector locale dédiée. Les preuves techniques
+attendues pour T12 sont donc consignées ; elles restent à examiner.
 Consigner commandes, environnement et résultats de chaque essai.
 Un test ignoré ou des embeddings simulés ne prouvent pas cette compatibilité.
-T12 reste ouverte et aucune compatibilité complète n'est déclarée. Les tâches
-ultérieures qui exigent T12 finalisée, notamment T14, restent bloquées.
+T12 reste ouverte jusqu'à l'approbation finale explicite du responsable. Les
+tâches ultérieures qui exigent T12 finalisée, notamment T14, restent bloquées.
 
 ## Matrice de décisions et d'approbations
 

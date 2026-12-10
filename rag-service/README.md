@@ -58,6 +58,20 @@ $env:MINDOPS_TEST_GEMINI_EMBEDDING = 'true'
 Un succès ne valide ni le stockage de ces vecteurs dans pgvector, ni la
 qualité de recherche.
 
+`GeminiPgvectorLiveIntegrationTest` vectorise deux fragments synthétiques avec
+`gemini-embedding-001` (768 dimensions), les stocke via `PgVectorStore` dans
+une table temporaire `vector(768)` de la base pgvector locale, puis vérifie
+la dimension stockée et que le fragment pertinent est retrouvé avec ses
+métadonnées. Il est ignoré sauf si `MINDOPS_TEST_GEMINI_PGVECTOR=true` et exige
+la clé Gemini ainsi que les variables `MINDOPS_TEST_PGVECTOR_*` décrites plus bas :
+
+```powershell
+$env:MINDOPS_TEST_GEMINI_PGVECTOR = 'true'
+.\mvnw.cmd -pl rag-service '-Dtest=GeminiPgvectorLiveIntegrationTest' test --batch-mode --no-transfer-progress
+```
+
+Il ne valide ni la qualité de recherche sur un corpus, ni l'indexation de T14.
+
 ## Ingestion synthétique T13
 
 `IngestDocument` est un cas d'utilisation Java appelé par un composant de
