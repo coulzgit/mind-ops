@@ -299,7 +299,7 @@ $env:MINDOPS_TEST_PGVECTOR_URL = 'jdbc:postgresql://127.0.0.1:55435/mindops_vect
 $env:MINDOPS_TEST_PGVECTOR_USER = $env:MINDOPS_PGVECTOR_TEST_USER
 $env:MINDOPS_TEST_PGVECTOR_PASSWORD = $env:MINDOPS_PGVECTOR_TEST_PASSWORD
 $env:MINDOPS_TEST_PGVECTOR_COMPOSE = 'true'
-.\mvnw.cmd -pl rag-service '-Dtest=PgvectorLocalIntegrationTest,PgvectorComposeIntegrationTest' test --batch-mode --no-transfer-progress
+.\mvnw.cmd -pl rag-service '-Dtest=PgVectorFragmentIndexAdapterIntegrationTest,PgvectorLocalIntegrationTest,PgvectorComposeIntegrationTest' test --batch-mode --no-transfer-progress
 ```
 
 Le port hôte est configurable avec `MINDOPS_PGVECTOR_PORT` ; adapter l'URL de
@@ -314,7 +314,12 @@ Les deux mots de passe doivent être non vides pour démarrer `pgvector`, mais
 ne sont pas requis pour utiliser le service PostgreSQL seul. Les identifiants
 sont réinitialisés à chaque nouveau démarrage de la base
 temporaire. Les mots de passe ne doivent pas être versionnés ou réutilisés en
-production. Pour arrêter cette seule instance sans supprimer d'autre volume :
+production.
+`PgVectorFragmentIndexAdapterIntegrationTest` crée une table temporaire
+`rag_fragment_index` en `vector(768)` et vérifie avec un embedding synthétique
+la relecture des métadonnées et des droits ainsi que l'absence de doublon après
+réindexation. Ce test n'appelle pas Gemini et n'applique pas la migration Flyway
+runtime. Pour arrêter cette seule instance sans supprimer d'autre volume :
 
 ```powershell
 docker compose stop pgvector
