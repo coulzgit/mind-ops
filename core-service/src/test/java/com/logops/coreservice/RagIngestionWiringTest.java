@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mindops.ragservice.application.IngestDocument;
 import com.mindops.ragservice.application.VerifiedIdentity;
+import com.mindops.ragservice.infrastructure.IngestionLimits;
 
 import java.util.Set;
 
@@ -19,6 +20,12 @@ import org.springframework.util.ClassUtils;
 })
 class RagIngestionWiringTest {
     @Autowired IngestDocument ingestion;
+    @Autowired IngestionLimits limits;
+
+    @Test
+    void applicationYamlDeclaresTheCodeDefaultLimits() {
+        assertThat(limits).isEqualTo(IngestionLimits.defaults());
+    }
 
     @Test
     void enablesConfiguredIngestionInCore() {

@@ -244,6 +244,52 @@ class LocalIngestionTest {
         assertRejected(yaml, "long.yml", "a: 123456", "INVALID_DOCUMENT");
     }
 
+    @Test
+    void appliesConfiguredPdfPageAndExpandedSizeLimits() throws Exception {
+        ByteArrayOutputStream twoPages = new ByteArrayOutputStream();
+        try (PDDocument document = new PDDocument()) {
+            document.addPage(new PDPage());
+            document.addPage(new PDPage());
+            document.save(twoPages);
+        }
+        IngestionLimits defaults = IngestionLimits.defaults();
+        var onePage = new DocumentExtractor(new IngestionLimits(1000, defaults.maxFileBytes(),
+                defaults.maxExtractedChars(), defaults.maxExpandedBytes(), 256, 1, 50, defaults.maxYamlCodePoints()));
+        assertThat(new DocumentExtractor().extract("x.pdf", twoPages.toByteArray())).isBlank();
+        assertRejected(onePage, "x.pdf", twoPages.toByteArray(), "INVALID_DOCUMENT");
+
+        var tinyExpansion = new DocumentExtractor(new IngestionLimits(1000, defaults.maxFileBytes(),
+                defaults.maxExtractedChars(), 16, 256, 100, 50, defaults.maxYamlCodePoints()));
+        byte[] pdf = Files.readAllBytes(Path.of("..", "ai", "rag", "eval", "fixtures", "note-technique-synthetique.pdf"));
+        byte[] docx = Files.readAllBytes(Path.of("..", "ai", "rag", "eval", "fixtures", "procedure-synthetique.docx"));
+        assertRejected(tinyExpansion, "x.pdf", pdf, "LIMIT_EXCEEDED");
+        assertRejected(tinyExpansion, "x.docx", docx, "LIMIT_EXCEEDED");
+    }
+
+    @Test
+    void configuredFileSizeLimitAcceptsExactBoundaryAndRejectsOneByteMore() throws Exception {
+        byte[] bytes = "abcd".getBytes(StandardCharsets.UTF_8);
+        String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        Files.write(temp.resolve("four.md"), bytes);
+        var source = new Source("four", "four.md", "1", null, "poc", "rag-service", Set.of("MINDOPS_ADMIN"), hash);
+        IngestionLimits defaults = IngestionLimits.defaults();
+        var storage = new LocalDocumentStorage(temp);
+        var exact = new StoredDocumentReader(storage, new IngestionLimits(1000, 4, defaults.maxExtractedChars(),
+                defaults.maxExpandedBytes(), 256, 100, 50, defaults.maxYamlCodePoints()));
+        var smaller = new StoredDocumentReader(storage, new IngestionLimits(1000, 3, defaults.maxExtractedChars(),
+                defaults.maxExpandedBytes(), 256, 100, 50, defaults.maxYamlCodePoints()));
+        assertThat(exact.read(source)).isEqualTo("abcd");
+        assertThatThrownBy(() -> smaller.read(source))
+                .isInstanceOf(IngestionException.class)
+                .hasMessage("Ingestion rejected: LIMIT_EXCEEDED");
+    }
+
+    private void assertRejected(DocumentExtractor limited, String filename, byte[] bytes, String reason) {
+        assertThatThrownBy(() -> limited.extract(filename, bytes))
+                .isInstanceOf(IngestionException.class)
+                .hasMessage("Ingestion rejected: " + reason);
+    }
+
     private void assertRejected(DocumentExtractor limited, String filename, String text, String reason) {
         assertThatThrownBy(() -> limited.extract(filename, text.getBytes(StandardCharsets.UTF_8)))
                 .isInstanceOf(IngestionException.class)
