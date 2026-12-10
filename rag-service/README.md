@@ -74,7 +74,7 @@ Il ne valide ni la qualité de recherche sur un corpus, ni l'indexation de T14.
 
 ## Ingestion synthétique T13
 
-`IngestDocument` est un cas d'utilisation Java appelé par un composant de
+`IngestDocumentUseCase` est un cas d'utilisation Java appelé par un composant de
 confiance, sans endpoint HTTP ni authentification intégrée. `VerifiedIdentity`
 est un contrat : le futur appelant doit vérifier l'identité, les rôles et les
 périmètres avant de le construire ; il ne faut jamais y copier directement
@@ -180,7 +180,7 @@ génération ou transmission cloud n'est effectuée.
 
 ## Indexation des fragments T14
 
-`IndexFragments` est le cas d'utilisation d'indexation. Il reçoit des fragments
+`IndexFragmentsUseCase` est le cas d'utilisation d'indexation. Il reçoit des fragments
 déjà vérifiés par T13, demande leur embedding puis transmet l'enregistrement
 au port `FragmentIndexPort`. Les ports `EmbeddingPort` et `FragmentIndexPort`
 isolent la logique de Gemini et de pgvector.

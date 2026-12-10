@@ -3,10 +3,15 @@ package com.mindops.ragservice.infrastructure;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.mindops.ragservice.application.IngestDocument;
-import com.mindops.ragservice.application.IngestionException;
-import com.mindops.ragservice.application.Source;
-import com.mindops.ragservice.application.VerifiedIdentity;
+import com.mindops.ragservice.application.exception.IngestionException;
+import com.mindops.ragservice.application.model.Source;
+import com.mindops.ragservice.application.model.VerifiedIdentity;
+import com.mindops.ragservice.application.port.in.IngestDocumentPort;
+import com.mindops.ragservice.application.port.out.DocumentStorage;
+import com.mindops.ragservice.infrastructure.config.IngestionLimits;
+import com.mindops.ragservice.infrastructure.config.RagIngestionConfiguration;
+import com.mindops.ragservice.infrastructure.ingestion.StoredDocumentReader;
+import com.mindops.ragservice.infrastructure.storage.LocalDocumentStorage;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -31,7 +36,7 @@ class RagIngestionConfigurationTest {
 
     @Test
     void disabledByDefault() {
-        context.run(app -> assertThat(app).doesNotHaveBean(IngestDocument.class));
+        context.run(app -> assertThat(app).doesNotHaveBean(IngestDocumentPort.class));
     }
 
     @Test
@@ -43,9 +48,9 @@ class RagIngestionConfigurationTest {
                 "mindops.rag.ingestion.catalog=" + catalog,
                 "mindops.rag.ingestion.source-directory=" + directory)
                 .run(app -> {
-                    assertThat(app).hasNotFailed().hasSingleBean(IngestDocument.class);
+                    assertThat(app).hasNotFailed().hasSingleBean(IngestDocumentPort.class);
                     var identity = new VerifiedIdentity("poc", "rag-service", Set.of("MINDOPS_ADMIN"));
-                    assertThat(app.getBean(IngestDocument.class).ingest("example", identity))
+                    assertThat(app.getBean(IngestDocumentPort.class).ingest("example", identity))
                             .singleElement().satisfies(fragment -> {
                                 assertThat(fragment.text()).isEqualTo("synthetic example");
                                 assertThat(fragment.source().uri()).isEqualTo("example.md");
@@ -62,7 +67,7 @@ class RagIngestionConfigurationTest {
                         "MINDOPS_RAG_INGESTION_ENABLED", "true",
                         "MINDOPS_RAG_INGESTION_SOURCE_DIRECTORY", directory.toString(),
                         "MINDOPS_RAG_INGESTION_CATALOG", catalog.toString()))))
-                .run(app -> assertThat(app).hasNotFailed().hasSingleBean(IngestDocument.class));
+                .run(app -> assertThat(app).hasNotFailed().hasSingleBean(IngestDocumentPort.class));
     }
 
     @Test
@@ -73,9 +78,9 @@ class RagIngestionConfigurationTest {
                 .withPropertyValues("mindops.rag.ingestion.enabled=true",
                         "mindops.rag.ingestion.catalog=" + catalog)
                 .run(app -> {
-                    assertThat(app).hasNotFailed().hasSingleBean(IngestDocument.class);
+                    assertThat(app).hasNotFailed().hasSingleBean(IngestDocumentPort.class);
                     var identity = new VerifiedIdentity("poc", "rag-service", Set.of("MINDOPS_ADMIN"));
-                    assertThat(app.getBean(IngestDocument.class).ingest("example", identity)).hasSize(1);
+                    assertThat(app.getBean(IngestDocumentPort.class).ingest("example", identity)).hasSize(1);
                 });
         Source wrongHash = new Source("example", "example.md", "1", null,
                 "poc", "rag-service", Set.of("MINDOPS_ADMIN"), "0".repeat(64));
@@ -94,14 +99,14 @@ class RagIngestionConfigurationTest {
                 "mindops.rag.ingestion.catalog=" + catalog,
                 "mindops.rag.ingestion.source-directory=" + directory,
                 "mindops.rag.ingestion.limits.chunk-max-length=9")
-                .run(app -> assertThat(app.getBean(IngestDocument.class).ingest("example", identity))
+                .run(app -> assertThat(app.getBean(IngestDocumentPort.class).ingest("example", identity))
                         .extracting(fragment -> fragment.text())
                         .containsExactly("synthetic", " example"));
         context.withPropertyValues("mindops.rag.ingestion.enabled=true",
                 "mindops.rag.ingestion.catalog=" + catalog,
                 "mindops.rag.ingestion.source-directory=" + directory,
                 "mindops.rag.ingestion.limits.max-file-bytes=" + (content.length - 1))
-                .run(app -> assertThatThrownBy(() -> app.getBean(IngestDocument.class).ingest("example", identity))
+                .run(app -> assertThatThrownBy(() -> app.getBean(IngestDocumentPort.class).ingest("example", identity))
                         .isInstanceOf(IngestionException.class)
                         .hasMessage("Ingestion rejected: LIMIT_EXCEEDED [example]"));
     }
@@ -129,7 +134,7 @@ class RagIngestionConfigurationTest {
                     assertThat(app).hasNotFailed();
                     assertThat(app.getBean(IngestionLimits.class)).isEqualTo(
                             new IngestionLimits(1500, 4194304, 9000000, 9000001, 300, 150, 60, 3000000));
-                    assertThat(app.getBean(IngestDocument.class).ingest("example", identity)).hasSize(1);
+                    assertThat(app.getBean(IngestDocumentPort.class).ingest("example", identity)).hasSize(1);
                 });
     }
 

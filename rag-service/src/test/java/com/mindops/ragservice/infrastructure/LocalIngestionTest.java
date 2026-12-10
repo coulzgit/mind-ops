@@ -3,12 +3,18 @@ package com.mindops.ragservice.infrastructure;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.mindops.ragservice.application.IngestDocument;
-import com.mindops.ragservice.application.IngestionException;
-import com.mindops.ragservice.application.SecretDetector;
-import com.mindops.ragservice.application.Source;
-import com.mindops.ragservice.application.TextChunker;
-import com.mindops.ragservice.application.VerifiedIdentity;
+import com.mindops.ragservice.application.exception.IngestionException;
+import com.mindops.ragservice.application.model.Source;
+import com.mindops.ragservice.application.model.VerifiedIdentity;
+import com.mindops.ragservice.application.service.SecretDetector;
+import com.mindops.ragservice.application.service.TextChunker;
+import com.mindops.ragservice.application.usecase.IngestDocumentUseCase;
+import com.mindops.ragservice.infrastructure.catalog.TrustedSourceCatalog;
+import com.mindops.ragservice.infrastructure.config.IngestionLimits;
+import com.mindops.ragservice.infrastructure.extraction.DocumentExtractor;
+import com.mindops.ragservice.infrastructure.ingestion.StoredDocumentReader;
+import com.mindops.ragservice.infrastructure.ingestion.LocalDocumentReader;
+import com.mindops.ragservice.infrastructure.storage.LocalDocumentStorage;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -40,7 +46,7 @@ class LocalIngestionTest {
         Path root = Path.of("..").toAbsolutePath().normalize();
         var catalog = new TrustedSourceCatalog(root.resolve("ai/rag/eval/fixtures/sources.tsv"));
         var reader = new LocalDocumentReader(root.resolve("ai/rag/eval/fixtures"));
-        var ingestion = new IngestDocument(catalog, reader, new SecretDetector(), new TextChunker(1000), Clock.systemUTC());
+        var ingestion = new IngestDocumentUseCase(catalog, reader, new SecretDetector(), new TextChunker(1000), Clock.systemUTC());
         var admin = new VerifiedIdentity("poc", "rag-service", Set.of("MINDOPS_ADMIN"));
         var expected = Map.of(
                 "runbook-md-01", "Runbook synthétique",
@@ -174,7 +180,7 @@ class LocalIngestionTest {
         Path root = Path.of("..").toAbsolutePath().normalize();
         var catalog = new TrustedSourceCatalog(root.resolve("ai/rag/eval/fixtures/sources.tsv"));
         var reader = new LocalDocumentReader(root.resolve("ai/rag/eval/fixtures"));
-        var ingestion = new IngestDocument(catalog, reader, new SecretDetector(), new TextChunker(1000), Clock.systemUTC());
+        var ingestion = new IngestDocumentUseCase(catalog, reader, new SecretDetector(), new TextChunker(1000), Clock.systemUTC());
         Map<String, Set<String>> expectedRoles = Map.of(
                 "runbook-md-01", Set.of("MINDOPS_VIEWER", "MINDOPS_OPERATOR", "MINDOPS_ADMIN"),
                 "note-pdf-01", Set.of("MINDOPS_VIEWER", "MINDOPS_OPERATOR", "MINDOPS_ADMIN"),

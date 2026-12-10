@@ -1,6 +1,6 @@
 package com.logops.coreservice;
 
-import com.mindops.ragservice.infrastructure.RagIngestionConfiguration;
+import com.mindops.ragservice.infrastructure.config.RagIngestionConfiguration;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;

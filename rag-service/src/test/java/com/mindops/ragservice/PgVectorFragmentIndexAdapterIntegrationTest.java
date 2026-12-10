@@ -1,7 +1,7 @@
 package com.mindops.ragservice;
 
-import com.mindops.ragservice.application.IndexedFragment;
-import com.mindops.ragservice.infrastructure.PgVectorFragmentIndexAdapter;
+import com.mindops.ragservice.application.model.IndexedFragment;
+import com.mindops.ragservice.infrastructure.persistence.adapter.PgVectorFragmentIndexAdapter;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
