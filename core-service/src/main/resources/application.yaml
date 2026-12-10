@@ -16,3 +16,29 @@ mindops:
   log:
     collector:
       enabled: true
+  rag:
+    ingestion:
+      # Env: MINDOPS_RAG_INGESTION_ENABLED
+      enabled: false
+      # Required when enabled. Env: MINDOPS_RAG_INGESTION_SOURCE_DIRECTORY
+      # source-directory:
+      # Required when enabled. Env: MINDOPS_RAG_INGESTION_CATALOG
+      # catalog:
+      # Defaults are the values approved in the T12/T13 ADR; any positive value is accepted.
+      limits:
+        # Maximum fragment length, in Unicode code points. Env: MINDOPS_RAG_INGESTION_LIMITS_CHUNK_MAX_LENGTH
+        chunk-max-length: 1000
+        # Maximum source file size, in bytes (2 MiB). Env: MINDOPS_RAG_INGESTION_LIMITS_MAX_FILE_BYTES
+        max-file-bytes: 2097152
+        # Maximum extracted text length, in chars (8 MiB). Env: MINDOPS_RAG_INGESTION_LIMITS_MAX_EXTRACTED_CHARS
+        max-extracted-chars: 8388608
+        # Maximum decompressed PDF/DOCX content, in bytes (8 MiB). Env: MINDOPS_RAG_INGESTION_LIMITS_MAX_EXPANDED_BYTES
+        max-expanded-bytes: 8388608
+        # Maximum DOCX archive entries. Env: MINDOPS_RAG_INGESTION_LIMITS_MAX_ARCHIVE_ENTRIES
+        max-archive-entries: 256
+        # Maximum PDF pages. Env: MINDOPS_RAG_INGESTION_LIMITS_MAX_PDF_PAGES
+        max-pdf-pages: 100
+        # Maximum XML/YAML nesting depth. Env: MINDOPS_RAG_INGESTION_LIMITS_MAX_NESTING_DEPTH
+        max-nesting-depth: 50
+        # Maximum YAML document size, in code points (2 MiB). Env: MINDOPS_RAG_INGESTION_LIMITS_MAX_YAML_CODE_POINTS
+        max-yaml-code-points: 2097152

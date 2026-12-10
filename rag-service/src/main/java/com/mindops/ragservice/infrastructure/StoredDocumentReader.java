@@ -11,23 +11,18 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 
 public final class StoredDocumentReader implements DocumentReader {
-    /** Approved upper bound for a source file. */
-    public static final int MAX_FILE_BYTES = 2 * 1024 * 1024;
     private final DocumentStorage storage;
     private final DocumentExtractor extractor;
     private final int maxFileBytes;
 
     public StoredDocumentReader(DocumentStorage storage) {
-        this(storage, MAX_FILE_BYTES);
+        this(storage, IngestionLimits.defaults());
     }
 
-    public StoredDocumentReader(DocumentStorage storage, int maxFileBytes) {
-        if (maxFileBytes < 1 || maxFileBytes > MAX_FILE_BYTES) {
-            throw new IllegalArgumentException("Maximum file size must be between 1 and " + MAX_FILE_BYTES + " bytes");
-        }
+    public StoredDocumentReader(DocumentStorage storage, IngestionLimits limits) {
         this.storage = java.util.Objects.requireNonNull(storage);
-        this.extractor = new DocumentExtractor();
-        this.maxFileBytes = maxFileBytes;
+        this.extractor = new DocumentExtractor(limits);
+        this.maxFileBytes = limits.maxFileBytes();
     }
 
     @Override

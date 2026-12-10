@@ -223,10 +223,13 @@ tests de détection utilisent uniquement des valeurs fictives.
   extractions dépassant les limites de sécurité. Désactiver les accès réseau et
   les entités externes XML. Les limites des sorties et des ressources restent
   à définir et vérifier.
-- Ces deux valeurs sont les défauts et les plafonds des propriétés
-  `mindops.rag.ingestion.chunk-max-length` et
-  `mindops.rag.ingestion.max-file-bytes` (ou variables d'environnement
-  équivalentes) : la configuration peut les réduire, pas les dépasser.
+- Décision révisée le 2026-12-10 à la demande de l'utilisateur : ces valeurs,
+  ainsi que les limites d'extraction (texte extrait, contenu décompressé,
+  entrées DOCX, pages PDF, profondeur XML/YAML, taille YAML), sont les
+  **valeurs par défaut** des propriétés `mindops.rag.ingestion.limits.*` ou des
+  variables `MINDOPS_RAG_INGESTION_LIMITS_*`. Le code n'impose aucun plafond et
+  refuse seulement les valeurs non positives ; toute valeur modifiée doit être
+  consignée avec son environnement.
 - Contrôles approuvés : rejeter les marqueurs courants de clé privée, de jeton
   Bearer et d'affectation explicite de mot de passe, clé API ou secret. Ne
   jamais recopier la valeur détectée. Cette détection n'est pas exhaustive.

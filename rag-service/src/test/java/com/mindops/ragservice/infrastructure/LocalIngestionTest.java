@@ -229,6 +229,27 @@ class LocalIngestionTest {
                 .hasMessage("Ambiguous trusted source configuration");
     }
 
+    @Test
+    void appliesConfiguredExtractionLimits() throws Exception {
+        var limits = new IngestionLimits(1000, 1024, 8, 8 * 1024 * 1024, 2, 100, 2, 2 * 1024 * 1024);
+        var limited = new DocumentExtractor(limits);
+        assertThat(limited.extract("ok.xml", "<a>x</a>".getBytes(StandardCharsets.UTF_8))).isEqualTo("<a>x</a>");
+        assertRejected(limited, "deep.xml", "<a><b><c/></b></a>", "INVALID_DOCUMENT");
+        assertRejected(limited, "long.md", "123456789", "LIMIT_EXCEEDED");
+        byte[] docx = Files.readAllBytes(Path.of("..", "ai", "rag", "eval", "fixtures", "procedure-synthetique.docx"));
+        assertThatThrownBy(() -> limited.extract("x.docx", docx))
+                .isInstanceOf(IngestionException.class)
+                .hasMessage("Ingestion rejected: INVALID_DOCUMENT");
+        var yaml = new DocumentExtractor(new IngestionLimits(1000, 1024, 100, 1024, 256, 100, 50, 4));
+        assertRejected(yaml, "long.yml", "a: 123456", "INVALID_DOCUMENT");
+    }
+
+    private void assertRejected(DocumentExtractor limited, String filename, String text, String reason) {
+        assertThatThrownBy(() -> limited.extract(filename, text.getBytes(StandardCharsets.UTF_8)))
+                .isInstanceOf(IngestionException.class)
+                .hasMessage("Ingestion rejected: " + reason);
+    }
+
     private void assertRejected(String filename, byte[] bytes) {
         assertThatThrownBy(() -> extractor.extract(filename, bytes))
                 .isInstanceOf(IngestionException.class)

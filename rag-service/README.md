@@ -117,16 +117,28 @@ confiance.
 Les propriétés Spring équivalentes sont `mindops.rag.ingestion.enabled`,
 `mindops.rag.ingestion.source-directory` et `mindops.rag.ingestion.catalog`.
 
-Les limites de la politique approuvée sont paramétrables, par propriété Spring
-ou variable d'environnement, sans pouvoir dépasser les plafonds de l'ADR :
+Les limites d'ingestion sont paramétrables par propriété Spring
+(`mindops.rag.ingestion.limits.*`) ou par la variable d'environnement
+correspondante (`MINDOPS_RAG_INGESTION_LIMITS_*`). Elles sont déclarées et
+commentées dans `core-service/src/main/resources/application.yaml` :
 
-| Propriété | Variable d'environnement | Défaut et plafond | Rôle |
+| Propriété (`mindops.rag.ingestion.limits.`) | Variable d'environnement | Défaut | Rôle |
 |---|---|---|---|
-| `mindops.rag.ingestion.chunk-max-length` | `MINDOPS_RAG_INGESTION_CHUNK_MAX_LENGTH` | 1 000 | Taille maximale d'un fragment, en caractères Unicode |
-| `mindops.rag.ingestion.max-file-bytes` | `MINDOPS_RAG_INGESTION_MAX_FILE_BYTES` | 2 097 152 (2 Mio) | Taille maximale d'un fichier source, en octets |
+| `chunk-max-length` | `MINDOPS_RAG_INGESTION_LIMITS_CHUNK_MAX_LENGTH` | 1 000 | Taille maximale d'un fragment, en caractères Unicode |
+| `max-file-bytes` | `MINDOPS_RAG_INGESTION_LIMITS_MAX_FILE_BYTES` | 2 097 152 (2 Mio) | Taille maximale d'un fichier source, en octets |
+| `max-extracted-chars` | `MINDOPS_RAG_INGESTION_LIMITS_MAX_EXTRACTED_CHARS` | 8 388 608 | Taille maximale du texte extrait |
+| `max-expanded-bytes` | `MINDOPS_RAG_INGESTION_LIMITS_MAX_EXPANDED_BYTES` | 8 388 608 (8 Mio) | Contenu PDF/DOCX décompressé maximal |
+| `max-archive-entries` | `MINDOPS_RAG_INGESTION_LIMITS_MAX_ARCHIVE_ENTRIES` | 256 | Nombre maximal d'entrées d'une archive DOCX |
+| `max-pdf-pages` | `MINDOPS_RAG_INGESTION_LIMITS_MAX_PDF_PAGES` | 100 | Nombre maximal de pages PDF |
+| `max-nesting-depth` | `MINDOPS_RAG_INGESTION_LIMITS_MAX_NESTING_DEPTH` | 50 | Profondeur maximale XML et YAML |
+| `max-yaml-code-points` | `MINDOPS_RAG_INGESTION_LIMITS_MAX_YAML_CODE_POINTS` | 2 097 152 | Taille maximale d'un document YAML, en points de code |
 
-Une valeur nulle, négative, non numérique ou supérieure au plafond fait échouer
-le démarrage. Relever un plafond exige une nouvelle décision dans l'ADR.
+Les défauts reprennent les valeurs approuvées dans l'ADR ; le code n'impose
+aucun plafond. Seule une valeur nulle, négative ou non numérique fait échouer
+le démarrage. Relever une limite augmente la consommation de ressources et
+l'exposition aux fichiers malveillants : la valeur retenue doit être consignée.
+Les listes de marqueurs et de champs sensibles restent fixées dans le code :
+les assouplir relève d'une décision de sécurité.
 
 La colonne `storage-key` est un nom de fichier plat en minuscules ASCII
 (lettres, chiffres, point, tiret et souligné), indépendant du dossier
