@@ -90,6 +90,17 @@ confiance.
 Les propriétés Spring équivalentes sont `mindops.rag.ingestion.enabled`,
 `mindops.rag.ingestion.source-directory` et `mindops.rag.ingestion.catalog`.
 
+Les limites de la politique approuvée sont paramétrables, par propriété Spring
+ou variable d'environnement, sans pouvoir dépasser les plafonds de l'ADR :
+
+| Propriété | Variable d'environnement | Défaut et plafond | Rôle |
+|---|---|---|---|
+| `mindops.rag.ingestion.chunk-max-length` | `MINDOPS_RAG_INGESTION_CHUNK_MAX_LENGTH` | 1 000 | Taille maximale d'un fragment, en caractères Unicode |
+| `mindops.rag.ingestion.max-file-bytes` | `MINDOPS_RAG_INGESTION_MAX_FILE_BYTES` | 2 097 152 (2 Mio) | Taille maximale d'un fichier source, en octets |
+
+Une valeur nulle, négative, non numérique ou supérieure au plafond fait échouer
+le démarrage. Relever un plafond exige une nouvelle décision dans l'ADR.
+
 La colonne `storage-key` est un nom de fichier plat en minuscules ASCII
 (lettres, chiffres, point, tiret et souligné), indépendant du dossier
 externe ; elle remplace l'ancienne URI relative au dépôt. Les fragments portent
@@ -105,7 +116,7 @@ validité d'une approbation. Les fins de ligne des sources textuelles sont fixé
 à CRLF par Git ; les binaires ne sont pas convertis, afin de stabiliser les
 empreintes lors d'un checkout.
 
-Le lecteur borne les fichiers à 2 Mio et refuse les liens symboliques finaux.
+Le lecteur borne les fichiers à 2 Mio par défaut et refuse les liens symboliques finaux.
 L'extraction accepte UTF-8, XML sans DTD ni accès externe, CSV, YAML sûr et un
 sous-ensemble PDF/DOCX : PDF chiffrés, avec formulaires, annotations ou objets
 externes, et DOCX avec objets ou médias embarqués sont notamment rejetés. Les

@@ -85,6 +85,59 @@ class RagIngestionConfigurationTest {
     }
 
     @Test
+    void appliesConfiguredLimitsFromProperties() throws Exception {
+        Path directory = Files.createDirectory(temp.resolve("external"));
+        Files.write(directory.resolve("example.md"), content);
+        Path catalog = catalog();
+        var identity = new VerifiedIdentity("poc", "rag-service", Set.of("MINDOPS_ADMIN"));
+        context.withPropertyValues("mindops.rag.ingestion.enabled=true",
+                "mindops.rag.ingestion.catalog=" + catalog,
+                "mindops.rag.ingestion.source-directory=" + directory,
+                "mindops.rag.ingestion.chunk-max-length=9")
+                .run(app -> assertThat(app.getBean(IngestDocument.class).ingest("example", identity))
+                        .extracting(fragment -> fragment.text())
+                        .containsExactly("synthetic", " example"));
+        context.withPropertyValues("mindops.rag.ingestion.enabled=true",
+                "mindops.rag.ingestion.catalog=" + catalog,
+                "mindops.rag.ingestion.source-directory=" + directory,
+                "mindops.rag.ingestion.max-file-bytes=" + (content.length - 1))
+                .run(app -> assertThatThrownBy(() -> app.getBean(IngestDocument.class).ingest("example", identity))
+                        .isInstanceOf(IngestionException.class)
+                        .hasMessage("Ingestion rejected: LIMIT_EXCEEDED [example]"));
+    }
+
+    @Test
+    void appliesConfiguredLimitsFromEnvironmentVariables() throws Exception {
+        Path directory = Files.createDirectory(temp.resolve("external"));
+        Files.write(directory.resolve("example.md"), content);
+        Path catalog = catalog();
+        var identity = new VerifiedIdentity("poc", "rag-service", Set.of("MINDOPS_ADMIN"));
+        context.withInitializer(app -> app.getEnvironment().getPropertySources().addFirst(
+                new SystemEnvironmentPropertySource("testEnv", Map.of(
+                        "MINDOPS_RAG_INGESTION_ENABLED", "true",
+                        "MINDOPS_RAG_INGESTION_SOURCE_DIRECTORY", directory.toString(),
+                        "MINDOPS_RAG_INGESTION_CATALOG", catalog.toString(),
+                        "MINDOPS_RAG_INGESTION_CHUNK_MAX_LENGTH", "9",
+                        "MINDOPS_RAG_INGESTION_MAX_FILE_BYTES", String.valueOf(content.length)))))
+                .run(app -> assertThat(app.getBean(IngestDocument.class).ingest("example", identity))
+                        .hasSize(2));
+    }
+
+    @Test
+    void limitsAboveApprovedPolicyOrNotPositiveFailStartup() throws Exception {
+        Path directory = Files.createDirectory(temp.resolve("external"));
+        Path catalog = catalog();
+        for (String limit : new String[]{"chunk-max-length=0", "chunk-max-length=1001",
+                "max-file-bytes=0", "max-file-bytes=" + (2 * 1024 * 1024 + 1), "chunk-max-length=abc"}) {
+            context.withPropertyValues("mindops.rag.ingestion.enabled=true",
+                    "mindops.rag.ingestion.catalog=" + catalog,
+                    "mindops.rag.ingestion.source-directory=" + directory,
+                    "mindops.rag.ingestion." + limit)
+                    .run(app -> assertThat(app).hasFailed());
+        }
+    }
+
+    @Test
     void enabledWithoutExistingDirectoryFailsStartup() throws Exception {
         context.withPropertyValues("mindops.rag.ingestion.enabled=true",
                 "mindops.rag.ingestion.catalog=" + catalog(),
