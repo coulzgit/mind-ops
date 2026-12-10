@@ -2,9 +2,9 @@ package com.logops.coreservice;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.mindops.ragservice.application.IngestDocument;
-import com.mindops.ragservice.application.VerifiedIdentity;
-import com.mindops.ragservice.infrastructure.IngestionLimits;
+import com.mindops.ragservice.application.model.VerifiedIdentity;
+import com.mindops.ragservice.application.port.in.IngestDocumentPort;
+import com.mindops.ragservice.infrastructure.config.IngestionLimits;
 
 import java.util.Set;
 
@@ -19,7 +19,7 @@ import org.springframework.util.ClassUtils;
         "mindops.rag.ingestion.catalog=../ai/rag/eval/fixtures/sources.tsv"
 })
 class RagIngestionWiringTest {
-    @Autowired IngestDocument ingestion;
+    @Autowired IngestDocumentPort ingestion;
     @Autowired IngestionLimits limits;
 
     @Test
