@@ -3,6 +3,7 @@ package com.logops.coreservice;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mindops.ragservice.application.model.VerifiedIdentity;
+import com.mindops.ragservice.application.port.in.IngestAndIndexDocumentPort;
 import com.mindops.ragservice.application.port.in.IngestDocumentPort;
 import com.mindops.ragservice.infrastructure.config.IngestionLimits;
 
@@ -11,6 +12,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
 import org.springframework.util.ClassUtils;
 
 @SpringBootTest(properties = {
@@ -21,6 +23,7 @@ import org.springframework.util.ClassUtils;
 class RagIngestionWiringTest {
     @Autowired IngestDocumentPort ingestion;
     @Autowired IngestionLimits limits;
+    @Autowired ApplicationContext context;
 
     @Test
     void applicationYamlDeclaresTheCodeDefaultLimits() {
@@ -37,5 +40,6 @@ class RagIngestionWiringTest {
                 getClass().getClassLoader())).isFalse();
         assertThat(ClassUtils.isPresent("org.springframework.ai.vectorstore.pgvector.PgVectorStore",
                 getClass().getClassLoader())).isFalse();
+        assertThat(context.getBeansOfType(IngestAndIndexDocumentPort.class)).isEmpty();
     }
 }

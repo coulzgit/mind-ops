@@ -2,8 +2,10 @@
 
 Ce module prépare les dépendances Spring AI 2.0.3, Ollama et pgvector dans
 le réacteur Maven Mind Ops, avec Java 21 et Spring Boot 4.1.1 hérités du
-parent. Le pipeline d'ingestion en mémoire est assemblé dans `core-service`
-uniquement sur activation explicite ; il n'active ni modèle ni indexation.
+parent. Le pipeline d'ingestion est assemblé dans `core-service` uniquement
+sur activation explicite. L'indexation T14 est assemblée derrière une
+activation distincte et utilise une base PostgreSQL RAG séparée de la
+datasource LogService.
 Voir [HELP.md](HELP.md) pour le schéma du flux interne et l'état de son
 assemblage.
 
@@ -11,9 +13,10 @@ Le choix provisoire du POC a depuis basculé vers Gemini cloud. Les starters
 `spring-ai-starter-model-google-genai` et
 `spring-ai-starter-model-google-genai-embedding` sont ajoutés au module, gérés par
 le BOM Spring AI 2.0.3 ; les dépendances et tests Ollama restent historiques.
-Comme les autres starters Spring AI, ils sont exclus de `core-service` :
-l'application n'active aucun modèle tant que la génération RAG (T14) n'est
-pas autorisée. Les modèles, flux synthétiques et conditions préalables sont
+Le modèle de chat, Ollama, pgvector Spring AI et les embeddings Gemini sont
+exclus de `core-service` par défaut. Le profil Maven `rag-indexing` ajoute
+uniquement le starter Gemini d'embeddings ; le sélecteur reste `none` jusqu'à
+son activation explicite. Les modèles, flux synthétiques et conditions préalables sont
 documentés dans l'[ADR](../docs/architecture/modele-adr-decisions-rag-t12-t13.md).
 Le budget approuvé est de 0 € et seules des données synthétiques sont autorisées.
 
@@ -177,8 +180,9 @@ pour des documents réels ou non revus.
 Les fragments préservent les droits, la version, les dates distinctes de source
 et d'ingestion et les positions en points de code. Les erreurs exposent un code
 et, pour une source connue, son identifiant de configuration, jamais le contenu.
-Les fragments sont retournés en mémoire : aucune indexation, recherche,
-génération ou transmission cloud n'est effectuée.
+Sans activation de T14 comme décrit ci-dessous, les fragments restent en
+mémoire et aucune indexation, recherche, génération ou transmission cloud
+n'est effectuée.
 
 ## Indexation des fragments T14
 
@@ -195,9 +199,58 @@ jour l'enregistrement au lieu d'en créer un doublon. Le stock conserve le texte
 la provenance, la version, les droits, les positions, les empreintes et les
 dates. L'index utilise des vecteurs Gemini de 768 dimensions.
 
-La migration `V4__rag_fragment_index.sql` crée la table RAG. Elle suppose que
-l'extension `vector` est déjà disponible dans la base PostgreSQL. Aucun appel
-cloud ni aucune configuration de clé n'est requis pour les tests unitaires.
+`IngestAndIndexDocumentPort` relie le cas d'utilisation d'ingestion T13 au port
+d'indexation T14 : seuls les fragments retournés après validation de la source,
+des droits, de l'empreinte, de l'extraction et du détecteur de secrets sont
+transmis à l'indexeur. Il n'existe toujours pas d'endpoint HTTP RAG ; un
+appelant applicatif doit fournir un `VerifiedIdentity` vérifié par son
+propriétaire.
+
+L'indexation est désactivée par défaut. Pour l'activer, configurer à la fois
+`mindops.rag.ingestion.enabled=true` et `mindops.rag.indexing.enabled=true`.
+Construire `core-service` avec le profil Maven `rag-indexing` pour ajouter
+l'adaptateur fournisseur, puis sélectionner explicitement le modèle
+`google-genai` en activant également le profil Spring `rag-indexing` :
+
+```powershell
+.\mvnw.cmd -P rag-indexing -pl core-service -am package
+$env:SPRING_PROFILES_ACTIVE = 'rag-indexing'
+$env:MINDOPS_RAG_INGESTION_ENABLED = 'true'
+$env:MINDOPS_RAG_INDEXING_ENABLED = 'true'
+```
+
+Le profil de production doit aussi activer `prod` (`SPRING_PROFILES_ACTIVE=prod,rag-indexing`)
+et les propriétés de connexion RAG ci-dessous. Le profil Spring retire
+l'exclusion d'autoconfiguration Gemini par défaut ; ne l'activer qu'avec la
+clé et les paramètres fournisseur prévus.
+Les propriétés d'environnement de la base RAG sont obligatoires et indépendantes
+de `MINDOPS_DB_*` :
+
+| Propriété | Variable d'environnement | Usage |
+|---|---|---|
+| `mindops.rag.indexing.database.url` | `MINDOPS_RAG_INDEXING_DATABASE_URL` | URL JDBC PostgreSQL de la base RAG distincte |
+| `mindops.rag.indexing.database.application-user` | `MINDOPS_RAG_INDEXING_DATABASE_APPLICATION_USER` | Rôle runtime à privilèges limités |
+| `mindops.rag.indexing.database.application-password` | `MINDOPS_RAG_INDEXING_DATABASE_APPLICATION_PASSWORD` | Secret runtime, fourni hors de Git |
+| `mindops.rag.indexing.database.migration-user` | `MINDOPS_RAG_INDEXING_DATABASE_MIGRATION_USER` | Rôle Flyway distinct |
+| `mindops.rag.indexing.database.migration-password` | `MINDOPS_RAG_INDEXING_DATABASE_MIGRATION_PASSWORD` | Secret Flyway, fourni hors de Git |
+
+Le câblage refuse une URL identique à la base principale et exige PostgreSQL.
+Les migrations RAG sont isolées sous `db/rag-migration` et appliquées par
+Flyway avec le rôle de migration RAG ; elles ne sont donc pas exécutées par
+Flyway sur la base LogService. La base RAG doit déjà disposer de l'extension
+`vector` et les rôles correspondants doivent être créés par son administrateur.
+La configuration des deux bases existantes n'est ni remplacée ni modifiée par
+ces propriétés.
+
+Pour sélectionner Gemini, définir explicitement
+`SPRING_AI_MODEL_EMBEDDING_TEXT=google-genai` et fournir
+`SPRING_AI_GOOGLE_GENAI_EMBEDDING_API_KEY` dans l'environnement. Le modèle et
+la dimension sont fixés à `gemini-embedding-001` et 768. Seuls les documents
+synthétiques autorisés peuvent être envoyés au fournisseur ; vérifier
+l'éligibilité gratuite et les conditions du compte avant tout appel réel.
+
+Sans appel applicatif, aucun document n'est ingéré ni envoyé. Aucun appel cloud
+ni aucune configuration de clé n'est requis pour les tests unitaires.
 L'intégration pgvector reste désactivée sans
 `MINDOPS_TEST_PGVECTOR_URL`, `MINDOPS_TEST_PGVECTOR_USER` et
 `MINDOPS_TEST_PGVECTOR_PASSWORD`.

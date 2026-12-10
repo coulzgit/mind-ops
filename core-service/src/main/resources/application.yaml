@@ -2,6 +2,22 @@ spring:
   application:
     name: core-service
 
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiEmbeddingConnectionAutoConfiguration
+
+  ai:
+    model:
+      embedding:
+        text: none
+    google:
+      genai:
+        embedding:
+          text:
+            options:
+              model: gemini-embedding-001
+              dimensions: 768
+
   flyway:
     enabled: false
 
@@ -42,3 +58,6 @@ mindops:
         max-nesting-depth: 50
         # Maximum YAML document size, in code points (2 MiB). Env: MINDOPS_RAG_INGESTION_LIMITS_MAX_YAML_CODE_POINTS
         max-yaml-code-points: 2097152
+    indexing:
+      # Requires ingestion enabled, a configured embedding provider, and a distinct RAG database.
+      enabled: false

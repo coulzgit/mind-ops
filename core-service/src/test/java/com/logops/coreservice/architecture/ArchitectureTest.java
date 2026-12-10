@@ -18,7 +18,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ArchitectureTest {
 
-    private static final String[] MODULES = {"com.logops.coreservice", "com.logops.logservice"};
+    private static final String[] MODULES = {
+            "com.logops.coreservice", "com.logops.logservice", "com.mindops.ragservice"
+    };
 
     @Test
     void productionDependenciesPointInwards() {
@@ -71,6 +73,15 @@ class ArchitectureTest {
                 .importPackages("com.logops.logservice");
 
         inboundPortRule("com.logops.logservice").check(production);
+    }
+
+    @Test
+    void ragUseCasesImplementAnInboundPort() {
+        JavaClasses production = new ClassFileImporter()
+                .withImportOption(new ImportOption.DoNotIncludeTests())
+                .importPackages("com.mindops.ragservice");
+
+        inboundPortRule("com.mindops.ragservice").check(production);
     }
 
     @Test

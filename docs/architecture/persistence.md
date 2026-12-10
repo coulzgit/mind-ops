@@ -48,6 +48,13 @@ Flyway est désactivé pour les profils H2 locaux et les tests. Il est activé d
 les privilèges DDL sont réservés au rôle Flyway. Toutes les valeurs restent
 externes et ne sont pas committées.
 
+L'index RAG utilise une connexion PostgreSQL distincte, configurée par les
+propriétés `mindops.rag.indexing.database.*` et désactivée tant que
+`mindops.rag.indexing.enabled` est faux. Ses migrations résident sous
+`db/rag-migration` et sont exécutées avec son propre rôle Flyway ; elles ne
+s'appliquent pas à la datasource LogService. Les deux bases PostgreSQL
+existantes restent configurées indépendamment.
+
 ## Tests PostgreSQL
 
 Le test `PostgresPersistenceIntegrationTest` exécute les migrations et écritures
