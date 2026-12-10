@@ -26,8 +26,12 @@ public class RagIngestionConfiguration {
 
     @Bean
     IngestDocument ingestDocument(DocumentStorage storage,
-            @Value("${mindops.rag.ingestion.catalog}") Path catalog) throws IOException {
-        return new IngestDocument(new TrustedSourceCatalog(catalog), new StoredDocumentReader(storage),
-                new SecretDetector(), new TextChunker(1000), Clock.systemUTC());
+            @Value("${mindops.rag.ingestion.catalog}") Path catalog,
+            @Value("${mindops.rag.ingestion.chunk-max-length:" + TextChunker.MAX_LENGTH + "}") int chunkMaxLength,
+            @Value("${mindops.rag.ingestion.max-file-bytes:" + StoredDocumentReader.MAX_FILE_BYTES + "}")
+                    int maxFileBytes) throws IOException {
+        return new IngestDocument(new TrustedSourceCatalog(catalog),
+                new StoredDocumentReader(storage, maxFileBytes),
+                new SecretDetector(), new TextChunker(chunkMaxLength), Clock.systemUTC());
     }
 }

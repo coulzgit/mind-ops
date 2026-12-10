@@ -223,6 +223,10 @@ tests de détection utilisent uniquement des valeurs fictives.
   extractions dépassant les limites de sécurité. Désactiver les accès réseau et
   les entités externes XML. Les limites des sorties et des ressources restent
   à définir et vérifier.
+- Ces deux valeurs sont les défauts et les plafonds des propriétés
+  `mindops.rag.ingestion.chunk-max-length` et
+  `mindops.rag.ingestion.max-file-bytes` (ou variables d'environnement
+  équivalentes) : la configuration peut les réduire, pas les dépasser.
 - Contrôles approuvés : rejeter les marqueurs courants de clé privée, de jeton
   Bearer et d'affectation explicite de mot de passe, clé API ou secret. Ne
   jamais recopier la valeur détectée. Cette détection n'est pas exhaustive.

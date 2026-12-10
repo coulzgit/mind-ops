@@ -6,11 +6,14 @@ import java.util.List;
 public final class TextChunker {
     public record Chunk(String text, int start, int end) {}
 
+    /** Approved upper bound, in Unicode code points. */
+    public static final int MAX_LENGTH = 1000;
+
     private final int maximum;
 
     public TextChunker(int maximum) {
-        if (maximum < 1 || maximum > 1000) {
-            throw new IllegalArgumentException("Chunk maximum must be between 1 and 1000");
+        if (maximum < 1 || maximum > MAX_LENGTH) {
+            throw new IllegalArgumentException("Chunk maximum must be between 1 and " + MAX_LENGTH);
         }
         this.maximum = maximum;
     }
