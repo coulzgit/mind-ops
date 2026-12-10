@@ -31,6 +31,33 @@ interfaces ; les ports sortants restent dans `application.port.out`. Le résulta
 de préparation d'un ticket fait partie du contrat du port entrant. Les noms
 des interfaces de ports sortants se terminent par `Port`.
 
+## Collaboration entre modules fonctionnels
+
+La cible est une équipe d'agents spécialisés dans un environnement commun,
+représentée par les modules `rag-service`, `analyzer-service`,
+`developer-service`, `planner-service`, `architecte-service`,
+`tester-service`, `reviewer-service`, `security-service`,
+`deployment-service` et `dashboard-service`. Cette liste est prospective :
+elle ne prouve pas que chaque module ou agent est déjà implémenté ou constitue
+un processus déployé séparément.
+
+Les modules ne s'appellent que si un besoin fonctionnel réel existe, et
+échangent alors par des contrats input/output portés par des ports. Le module
+consommateur définit son besoin via un port sortant ; le module fournisseur
+publie son point d'entrée via un port entrant. Les adaptateurs aux frontières
+traduisent et mappent ces contrats ; le point de composition assemble les
+implémentations. Aucun module ne doit importer les modèles de domaine, cas
+d'utilisation, adaptateurs, entités de persistance ou configurations internes
+d'un autre. Le point de composition reste sans logique métier inter-module.
+
+Chaque contrat décrit les données d'entrée et de sortie, les erreurs et les
+garanties pertinentes pour son cas d'usage ; il précise également, selon le
+besoin, identité et autorisations, corrélation, versionnement et idempotence.
+Les types échangés restent des contrats neutres et sont mappés aux frontières.
+Le transport (appel en processus, HTTP, événements ou autre) est un choix
+d'adaptateur et de déploiement, non une dépendance des couches internes. Cette
+règle s'applique aussi aux échanges de `rag-service` avec les autres modules.
+
 `ArchitectureTest`, dans `core-service`, importe les classes de production des
 deux racines et contrôle ces règles avec ArchUnit, y compris l'implémentation
 d'un port entrant par chaque cas d'utilisation de `log-service`, le suffixe
@@ -39,7 +66,9 @@ des ports sortants, l'absence de contrôleurs et de packages fonctionnels dans
 Les règles de couches acceptent l'absence de packages ; des fixtures de test
 prouvent que les dépendances interdites échouent et que les dépendances
 autorisées passent. Les fixtures ne sont pas incluses dans l'analyse de
-production.
+production. Le contrôle actuel ne garantit pas encore qu'aucun module
+fonctionnel ne dépende des détails internes d'un autre ; ce garde-fou
+inter-modules reste à définir et vérifier dans une tâche dédiée.
 
 Depuis la racine, exécuter `.\mvnw.cmd test` sous Windows ou `./mvnw test`
 sous Unix. Le test d'architecture est dans `core-service` : pour un lancement

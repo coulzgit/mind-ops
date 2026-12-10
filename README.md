@@ -45,6 +45,8 @@ GitHub Actions exécute la vérification CI avec Java 21 sur les PR vers
 
 Les frontières des couches et les tests ArchUnit sont décrits dans
 [docs/architecture/frontieres.md](docs/architecture/frontieres.md).
+La collaboration entre les modules fonctionnels et les contrats via ports y est
+également définie.
 Le point d'extension indépendant prévu pour AnalyzerEmail est décrit dans
 [docs/architecture/analyzer-email.md](docs/architecture/analyzer-email.md).
 Le modèle métier des événements normalisés est décrit dans

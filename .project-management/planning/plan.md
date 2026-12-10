@@ -95,7 +95,41 @@ fonctionnel concerne ; le RAG conserve ses ports et contrats dans son propre
 perimetre. Cette organisation est une cible : les ecarts existants sont a
 traiter dans des taches dediees, sans les declarer resolus ici.
 
-Les dependances vont uniquement des couches externes vers les couches internes. Aucun package `domain` ne doit importer Spring, JPA, PostgreSQL ou des clients GenAI. Les communications entre modules utilisent des ports, DTOs applicatifs ou evenements, pas des classes d'infrastructure.
+Les dependances vont uniquement des couches externes vers les couches internes.
+Aucun package `domain` ne doit importer Spring, JPA, PostgreSQL ou des clients
+GenAI. Les communications entre modules passent par des contrats input/output
+exposes via des ports ; DTO et evenements ne sont que des representations
+adaptees aux frontieres, jamais un acces aux classes d'infrastructure d'un
+autre module.
+
+### Collaboration des modules et de l'equipe d'agents
+
+La cible est un environnement unique d'ingenierie logicielle avec des agents
+specialises portes par des modules fonctionnels distincts : `rag-service`,
+`analyzer-service`, `developer-service`, `planner-service`,
+`architecte-service`, `tester-service`, `reviewer-service`,
+`security-service`, `deployment-service` et `dashboard-service`. Cette liste
+decrit la cible ; elle ne signifie pas que ces modules, agents ou executables
+existent deja, ni qu'ils seront deployes separement.
+
+Un module ne communique avec un autre que lorsqu'un besoin fonctionnel reel le
+requiert, et uniquement au travers de contrats explicites input/output exposes
+par des ports entrants et sortants. Le module appelant depend de son port
+sortant ; le module fournisseur expose son port entrant. Les adaptateurs
+traduisent et relient ces contrats ; le
+point de composition assemble les implementations sans faire dependre les
+couches internes d'un protocole ou d'un fournisseur.
+Aucun module ne depend des modeles domaine, cas d'utilisation, adaptateurs,
+entites de persistance ou configurations internes d'un autre module.
+
+Les contrats precisent les entrees, sorties, erreurs et garanties utiles au
+cas d'usage, ainsi que les exigences applicables d'identite, d'autorisation,
+de correlation, de versionnement et d'idempotence. Ils sont mappes aux
+frontieres et n'exposent ni types d'infrastructure ni donnees sans besoin.
+L'appel en processus, HTTP, messagerie ou tout autre transport reste un choix
+d'adaptateur a decider selon le deploiement ; aucun transport n'est impose par
+ce principe. Ce cadre s'applique egalement a `rag-service` vis-a-vis des
+futurs modules.
 
 Les adaptateurs Jira et MCP Server restent en infrastructure:
 
