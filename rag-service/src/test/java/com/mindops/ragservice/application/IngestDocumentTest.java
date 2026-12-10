@@ -146,7 +146,7 @@ class IngestDocumentTest {
     @Test
     void enforcesConfiguredChunkLimitsForUnbrokenUnicodeText() {
         assertThatThrownBy(() -> new TextChunker(0)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new TextChunker(1001)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(new TextChunker(1500).split("a".repeat(1500))).hasSize(1);
         String text = "😀".repeat(2001);
         var chunks = new TextChunker(1000).split(text);
         assertThat(chunks).hasSize(3);

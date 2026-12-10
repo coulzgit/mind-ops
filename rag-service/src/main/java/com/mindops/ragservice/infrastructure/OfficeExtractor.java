@@ -20,14 +20,21 @@ import org.apache.poi.xwpf.extractor.XWPFWordExtractor;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 
 final class OfficeExtractor {
-    private static final int MAX_EXPANDED_BYTES = 8 * 1024 * 1024;
-    private static final int MAX_ENTRIES = 256;
+    private final int maxExpandedBytes;
+    private final int maxEntries;
+    private final int maxPdfPages;
+
+    OfficeExtractor(int maxExpandedBytes, int maxEntries, int maxPdfPages) {
+        this.maxExpandedBytes = maxExpandedBytes;
+        this.maxEntries = maxEntries;
+        this.maxPdfPages = maxPdfPages;
+    }
 
     String pdf(byte[] bytes) throws IOException {
         requirePdfEndMarker(bytes);
         try (RandomAccessReadBuffer source = new RandomAccessReadBuffer(bytes);
              PDDocument document = new PDFParser(source).parse(false)) {
-            if (document.isEncrypted() || document.getNumberOfPages() > 100
+            if (document.isEncrypted() || document.getNumberOfPages() > maxPdfPages
                     || document.getDocumentCatalog().getAcroForm() != null
                     || document.getDocumentCatalog().getNames() != null) {
                 throw invalid();
@@ -45,14 +52,14 @@ final class OfficeExtractor {
                         int count;
                         while ((count = input.read(buffer)) != -1) {
                             decoded += count;
-                            if (decoded > MAX_EXPANDED_BYTES) {
+                            if (decoded > maxExpandedBytes) {
                                 throw new IngestionException(IngestionException.Reason.LIMIT_EXCEEDED);
                             }
                         }
                     }
                 }
             }
-            BoundedWriter writer = new BoundedWriter();
+            BoundedWriter writer = new BoundedWriter(maxExpandedBytes);
             new PDFTextStripper().writeText(document, writer);
             return writer.toString();
         }
@@ -90,7 +97,7 @@ final class OfficeExtractor {
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
                 String name = entry.getName();
-                if (!names.add(name) || names.size() > MAX_ENTRIES || name.startsWith("/")
+                if (!names.add(name) || names.size() > maxEntries || name.startsWith("/")
                         || name.contains("..") || name.contains("\\")
                         || name.startsWith("word/media/") || name.startsWith("word/embeddings/")
                         || name.startsWith("word/activeX/") || name.endsWith("vbaProject.bin")) {
@@ -100,7 +107,7 @@ final class OfficeExtractor {
                 int read;
                 while ((read = zip.read(buffer)) != -1) {
                     total += read;
-                    if (total > MAX_EXPANDED_BYTES) {
+                    if (total > maxExpandedBytes) {
                         throw new IngestionException(IngestionException.Reason.LIMIT_EXCEEDED);
                     }
                 }
@@ -117,10 +124,15 @@ final class OfficeExtractor {
 
     private static final class BoundedWriter extends Writer {
         private final StringBuilder text = new StringBuilder();
+        private final int maximum;
+
+        private BoundedWriter(int maximum) {
+            this.maximum = maximum;
+        }
 
         @Override
         public void write(char[] chars, int offset, int length) {
-            if (length > MAX_EXPANDED_BYTES - text.length()) {
+            if (length > maximum - text.length()) {
                 throw new IngestionException(IngestionException.Reason.LIMIT_EXCEEDED);
             }
             text.append(chars, offset, length);

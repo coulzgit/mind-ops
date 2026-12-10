@@ -15,9 +15,20 @@ import org.xml.sax.SAXException;
 import org.yaml.snakeyaml.error.YAMLException;
 
 final class DocumentExtractor {
-    private static final int MAX_TEXT_LENGTH = 8 * 1024 * 1024;
-    private final StructuredTextValidator structured = new StructuredTextValidator();
-    private final OfficeExtractor office = new OfficeExtractor();
+    private final int maxTextLength;
+    private final StructuredTextValidator structured;
+    private final OfficeExtractor office;
+
+    DocumentExtractor() {
+        this(IngestionLimits.defaults());
+    }
+
+    DocumentExtractor(IngestionLimits limits) {
+        this.maxTextLength = limits.maxExtractedChars();
+        this.structured = new StructuredTextValidator(limits.maxNestingDepth(), limits.maxYamlCodePoints());
+        this.office = new OfficeExtractor(limits.maxExpandedBytes(), limits.maxArchiveEntries(),
+                limits.maxPdfPages());
+    }
 
     String extract(String filename, byte[] bytes) {
         try {
@@ -42,7 +53,7 @@ final class DocumentExtractor {
                     throw new IngestionException(IngestionException.Reason.INVALID_DOCUMENT);
                 }
             }
-            if (text.length() > MAX_TEXT_LENGTH) {
+            if (text.length() > maxTextLength) {
                 throw new IngestionException(IngestionException.Reason.LIMIT_EXCEEDED);
             }
             return text;

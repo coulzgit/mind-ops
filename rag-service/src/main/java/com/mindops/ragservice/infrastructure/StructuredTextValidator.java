@@ -20,6 +20,14 @@ import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 final class StructuredTextValidator {
+    private final int maxNestingDepth;
+    private final int maxYamlCodePoints;
+
+    StructuredTextValidator(int maxNestingDepth, int maxYamlCodePoints) {
+        this.maxNestingDepth = maxNestingDepth;
+        this.maxYamlCodePoints = maxYamlCodePoints;
+    }
+
     void xml(byte[] bytes) throws ParserConfigurationException, SAXException, IOException {
         SAXParserFactory factory = SAXParserFactory.newInstance();
         factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
@@ -36,7 +44,7 @@ final class StructuredTextValidator {
             @Override
             public void startElement(String uri, String localName, String qName, Attributes attributes)
                     throws SAXException {
-                if (++depth > 50) {
+                if (++depth > maxNestingDepth) {
                     throw new SAXException("XML nesting limit exceeded");
                 }
                 rejectField(qName);
@@ -67,8 +75,8 @@ final class StructuredTextValidator {
     void yaml(String text) {
         LoaderOptions options = new LoaderOptions();
         options.setMaxAliasesForCollections(0);
-        options.setNestingDepthLimit(50);
-        options.setCodePointLimit(2 * 1024 * 1024);
+        options.setNestingDepthLimit(maxNestingDepth);
+        options.setCodePointLimit(maxYamlCodePoints);
         options.setAllowDuplicateKeys(false);
         inspectYaml(new Yaml(new SafeConstructor(options)).load(text));
     }

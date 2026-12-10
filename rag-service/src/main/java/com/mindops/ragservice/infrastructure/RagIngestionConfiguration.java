@@ -11,11 +11,13 @@ import java.time.Clock;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(prefix = "mindops.rag.ingestion", name = "enabled", havingValue = "true")
+@EnableConfigurationProperties(IngestionLimits.class)
 public class RagIngestionConfiguration {
     @Bean
     @ConditionalOnMissingBean(DocumentStorage.class)
@@ -26,12 +28,8 @@ public class RagIngestionConfiguration {
 
     @Bean
     IngestDocument ingestDocument(DocumentStorage storage,
-            @Value("${mindops.rag.ingestion.catalog}") Path catalog,
-            @Value("${mindops.rag.ingestion.chunk-max-length:" + TextChunker.MAX_LENGTH + "}") int chunkMaxLength,
-            @Value("${mindops.rag.ingestion.max-file-bytes:" + StoredDocumentReader.MAX_FILE_BYTES + "}")
-                    int maxFileBytes) throws IOException {
-        return new IngestDocument(new TrustedSourceCatalog(catalog),
-                new StoredDocumentReader(storage, maxFileBytes),
-                new SecretDetector(), new TextChunker(chunkMaxLength), Clock.systemUTC());
+            @Value("${mindops.rag.ingestion.catalog}") Path catalog, IngestionLimits limits) throws IOException {
+        return new IngestDocument(new TrustedSourceCatalog(catalog), new StoredDocumentReader(storage, limits),
+                new SecretDetector(), new TextChunker(limits.chunkMaxLength()), Clock.systemUTC());
     }
 }
