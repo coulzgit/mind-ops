@@ -107,6 +107,49 @@ Depuis la racine du dépôt, vérifier le module avec Java 21 :
 .\mvnw.cmd -pl rag-service -am test-compile --batch-mode --no-transfer-progress
 ```
 
+## Base pgvector locale isolée
+
+Le fichier `docker-compose.yml` définit un service `pgvector` de test séparé
+du service PostgreSQL LogService. Il est activé uniquement par le profil
+`rag-test` ou lorsque le service est nommé explicitement. Il utilise l'image
+`pgvector/pgvector:0.8.1-pg16`, un port lié à `127.0.0.1` (55435 par défaut),
+une base `mindops_vector_test` et un rôle de test non administrateur. Le
+script d'initialisation installe `vector` dans cette base. Le stockage est en
+`tmpfs` : les données de cette instance de test sont perdues à son arrêt ou
+à sa recréation. Ne pas y placer de données à conserver.
+
+Depuis la racine, avec Docker Compose et Java 21, choisir deux mots de passe
+temporaires distincts pour cette instance **locale de test uniquement** :
+
+```powershell
+$env:MINDOPS_PGVECTOR_ADMIN_PASSWORD = Read-Host 'Mot de passe temporaire administrateur'
+$env:MINDOPS_PGVECTOR_TEST_PASSWORD = Read-Host 'Mot de passe temporaire du test'
+$env:MINDOPS_PGVECTOR_TEST_USER = 'mindops_vector_tester'
+docker compose up -d --wait pgvector
+$env:MINDOPS_TEST_PGVECTOR_URL = 'jdbc:postgresql://127.0.0.1:55435/mindops_vector_test'
+$env:MINDOPS_TEST_PGVECTOR_USER = $env:MINDOPS_PGVECTOR_TEST_USER
+$env:MINDOPS_TEST_PGVECTOR_PASSWORD = $env:MINDOPS_PGVECTOR_TEST_PASSWORD
+.\mvnw.cmd -pl rag-service '-Dtest=PgvectorLocalIntegrationTest' test --batch-mode --no-transfer-progress
+```
+
+Le port hôte est configurable avec `MINDOPS_PGVECTOR_PORT` ; adapter l'URL de
+test en conséquence. Le nom du rôle est configurable avec
+`MINDOPS_PGVECTOR_TEST_USER`. Vérifier le résultat Maven et l'absence de test
+ignoré ; les variables d'activation sont distinctes des variables Compose.
+Les deux mots de passe doivent être non vides pour démarrer `pgvector`, mais
+ne sont pas requis pour utiliser le service PostgreSQL seul. Les identifiants
+sont réinitialisés à chaque nouveau démarrage de la base
+temporaire. Les mots de passe ne doivent pas être versionnés ou réutilisés en
+production. Pour arrêter cette seule instance sans supprimer d'autre volume :
+
+```powershell
+docker compose stop pgvector
+```
+
+La commande `stop` détruit les données temporaires de cette instance ; elle ne
+modifie pas le conteneur ou le volume PostgreSQL LogService. Un échec de
+démarrage ou un test ignoré ne prouve aucune compatibilité.
+
 Le test de contexte démarre Spring Boot et vérifie les composants Ollama et
 pgvector avec un `JdbcTemplate` simulé et sans service Ollama. L'initialisation
 du schéma et le téléchargement de modèles sont désactivés. Un second test

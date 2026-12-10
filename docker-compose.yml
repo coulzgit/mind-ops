@@ -22,5 +22,29 @@ services:
       timeout: 5s
       retries: 10
 
+  pgvector:
+    profiles:
+      - rag-test
+    image: pgvector/pgvector:0.8.1-pg16
+    environment:
+      POSTGRES_DB: mindops_vector_test
+      POSTGRES_USER: mindops_vector_admin
+      POSTGRES_PASSWORD: ${MINDOPS_PGVECTOR_ADMIN_PASSWORD:-}
+      MINDOPS_PGVECTOR_TEST_USER: ${MINDOPS_PGVECTOR_TEST_USER:-mindops_vector_tester}
+      MINDOPS_PGVECTOR_TEST_PASSWORD: ${MINDOPS_PGVECTOR_TEST_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${MINDOPS_PGVECTOR_PORT:-55435}:5432"
+    tmpfs:
+      - /var/lib/postgresql/data:size=256m
+    volumes:
+      - ./docker/pgvector/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -Atqc "SELECT count(*) FROM pg_extension WHERE extname = ''vector''" | grep -qx 1'
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
 volumes:
   mindops-postgres-data:
