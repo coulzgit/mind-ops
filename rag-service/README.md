@@ -129,13 +129,18 @@ docker compose up -d --wait pgvector
 $env:MINDOPS_TEST_PGVECTOR_URL = 'jdbc:postgresql://127.0.0.1:55435/mindops_vector_test'
 $env:MINDOPS_TEST_PGVECTOR_USER = $env:MINDOPS_PGVECTOR_TEST_USER
 $env:MINDOPS_TEST_PGVECTOR_PASSWORD = $env:MINDOPS_PGVECTOR_TEST_PASSWORD
-.\mvnw.cmd -pl rag-service '-Dtest=PgvectorLocalIntegrationTest' test --batch-mode --no-transfer-progress
+$env:MINDOPS_TEST_PGVECTOR_COMPOSE = 'true'
+.\mvnw.cmd -pl rag-service '-Dtest=PgvectorLocalIntegrationTest,PgvectorComposeIntegrationTest' test --batch-mode --no-transfer-progress
 ```
 
 Le port hôte est configurable avec `MINDOPS_PGVECTOR_PORT` ; adapter l'URL de
 test en conséquence. Le nom du rôle est configurable avec
 `MINDOPS_PGVECTOR_TEST_USER`. Vérifier le résultat Maven et l'absence de test
 ignoré ; les variables d'activation sont distinctes des variables Compose.
+`PgvectorComposeIntegrationTest` est activé uniquement par
+`MINDOPS_TEST_PGVECTOR_COMPOSE=true` : il vérifie les privilèges du rôle,
+l'extension, le refus d'un mot de passe erroné et la durée de vie d'une table
+temporaire dans la base dédiée `mindops_vector_test`.
 Les deux mots de passe doivent être non vides pour démarrer `pgvector`, mais
 ne sont pas requis pour utiliser le service PostgreSQL seul. Les identifiants
 sont réinitialisés à chaque nouveau démarrage de la base
