@@ -1,0 +1,7 @@
+spring:
+  autoconfigure:
+    exclude: []
+  ai:
+    model:
+      embedding:
+        text: google-genai
