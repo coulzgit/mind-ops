@@ -2,7 +2,7 @@
 
 ## Statut et utilisation
 
-**Statut : partiellement validé, décisions restantes à compléter et à approuver.** Ce modèle rassemble les
+**Statut : T12 approuvée définitivement le 2026-12-10 pour le périmètre POC.** Ce modèle rassemble les
 décisions de [T12](../../.project-management/planning/issues/T12-decisions-rag.md) et les
 décisions préalables à [T13](../../.project-management/planning/issues/T13-ingestion-rag.md).
 Il ne remplace pas l'ADR-012 existant et ne prouve ni l'approbation de tous
@@ -11,11 +11,15 @@ les choix, ni la réalisation des tâches.
 - Responsable unique du POC : l'utilisateur demandeur, pour les décisions,
   la configuration et les ACL. Les rôles applicatifs ne désignent pas une personne.
 - Approbation des propositions POC : le 2026-12-09, en conversation :
-  « J'approve les propositions ci-dessus ». La validation finale de T12
-  reste à recueillir après les vérifications, avec sa date et sa référence.
-- Dérogation approuvée le 2026-12-09 en conversation : T13 peut commencer avec
-  T12 approuvée provisoirement ; T12 reste ouverte jusqu'aux essais réels
-  réalisés pendant T13 et à leur approbation finale.
+  « J'approve les propositions ci-dessus ».
+- Approbation finale de T12 : le 2026-12-10, en conversation, par l'utilisateur
+  responsable du POC (« Approved »), après examen des essais réels Gemini et
+  pgvector consignés ci-dessous et dans la [PR #41](https://github.com/coulzgit/mind-ops/pull/41).
+  Elle couvre les décisions de la matrice pour le POC synthétique ; elle ne
+  valide ni la qualité RAG, ni une utilisation en production.
+- Dérogation approuvée le 2026-12-09 en conversation : T13 a pu commencer avec
+  T12 approuvée provisoirement, jusqu'aux essais réels et à l'approbation finale
+  du 2026-12-10.
 - Périmètre approuvé : POC d'apprentissage avec données strictement synthétiques,
   stockage local et modèles Gemini cloud. Ce choix remplace les candidats
   Ollama locaux, indisponibles faute de ressources locales.
@@ -31,8 +35,8 @@ embeddings, recherche de fragments autorisés, génération avec citations et
 évaluation. Les tâches ultérieures restent conditionnées à leurs propres
 prérequis. T12 dépend de T03 ; T13 peut commencer après l'approbation
 provisoire de T12, de la liste des sources initiales et de la politique de
-rédaction des données. La clôture de T12 reste conditionnée aux preuves
-techniques et à l'approbation finale.
+rédaction des données. T12 a été clôturée le 2026-12-10 après examen des
+preuves techniques et approbation finale.
 
 ## Décisions T12 à instruire
 
@@ -45,7 +49,7 @@ décider sont indiqués ci-dessous.
 | Sources | Documents synthétiques approuvés uniquement : faux runbooks, notes techniques et jeux de test multi-formats, sans données réelles ni données sensibles de production. | Documents internes ou de production : plus représentatifs, mais autorisations, confidentialité et expurgation plus complexes. | Créer les sources nominatives approuvées et valider les extracteurs ; tout connecteur réel exige une décision distincte. |
 | Embeddings | `gemini-embedding-001`, dimension demandée de 768, derrière un port interchangeable. | [EmbeddingGemma via Ollama](https://ollama.com/library/embeddinggemma) local : évite le transfert cloud, mais les ressources locales sont insuffisantes. | Vérifier disponibilité gratuite, conditions, dimension effective, compatibilité pgvector et qualité en français. |
 | Stockage | PostgreSQL avec pgvector en local : réutilisation d'un composant connu. | Moteur vectoriel dédié : fonctionnalités et dimensionnement distincts, mais infrastructure supplémentaire. | Version de l'extension, capacités locales, migration et contrôle d'accès ; réévaluer si volume ou latence l'exigent. |
-| Génération | `gemini-2.5-flash` derrière un port interchangeable : température 0,2, 2 048 tokens de sortie maximum, un candidat. | [Qwen3 4B via Ollama](https://ollama.com/library/qwen3:4b) local : évite le transfert cloud, mais les ressources locales sont insuffisantes. | Vérifier disponibilité gratuite, conditions d'utilisation, limites et qualité des réponses et citations. |
+| Génération | `gemini-flash-latest` derrière un port interchangeable : température 0,2, 2 048 tokens de sortie maximum, un candidat. Retenu par l'utilisateur le 2026-12-10 ; `gemini-2.5-flash` et d'autres modèles restent des options. | [Qwen3 4B via Ollama](https://ollama.com/library/qwen3:4b) local : évite le transfert cloud, mais les ressources locales sont insuffisantes. | L'alias `latest` peut changer de version sans préavis : relever la version effective lors des évaluations. Qualité des réponses et citations à évaluer. |
 | Architecture Java | Java 21 pour le module RAG, avec Spring AI dans les adaptateurs ; `core-service` reste dédié à l'assemblage. | Intégration directe des SDK dans les cas d'utilisation : moins d'indirection, mais dépendance aux fournisseurs et tests moins isolés. | Vérifier les versions retenues et les responsabilités des ports et adaptateurs. |
 | Accès | Source unique des droits : configuration de confiance non secrète, versionnée et protégée, associée à `sourceUri` ou `documentId` ; refus par défaut et filtrage avant constitution du contexte. | Confiance dans les métadonnées des documents ou filtrage après génération : plus simple, mais ne protège pas les contenus interdits. | Autorité d'attribution des identités et mécanisme de révocation effective à définir. |
 
@@ -67,10 +71,10 @@ La clé `GEMINI_API_KEY` reste externe à Git et n'est jamais communiquée en
 conversation. Voir aussi les [tarifs](https://aistudio.google.com/docs/pricing)
 et la [documentation embeddings](https://aistudio.google.com/docs/embeddings).
 
-Ces choix de modèles sont **provisoires**. Avant la clôture de T12, vérifier
-leur disponibilité et leurs conditions d'utilisation, puis
-comparer sur un jeu synthétique versionné la pertinence des fragments, la
-qualité des réponses françaises, les citations et les refus hors contexte.
+Ces choix de modèles sont **approuvés pour le POC** depuis le 2026-12-10, après
+vérification de leur disponibilité et des essais réels. La comparaison sur un
+jeu synthétique versionné de la pertinence des fragments, de la qualité des
+réponses françaises, des citations et des refus hors contexte relève de T17.
 Consigner les versions, les paramètres, les ressources consommées et les
 résultats ; une évaluation RAG complète ne fait pas partie de T13.
 
@@ -249,7 +253,7 @@ mindops:
     sources-config: a-definir
     generation:
       provider: gemini
-      model: gemini-2.5-flash
+      model: gemini-flash-latest
       temperature: 0.2
       max-output-tokens: 2048
       candidate-count: 1
@@ -290,11 +294,11 @@ Les essais Gemini réels de génération et d'embeddings ont été réalisés le
 2026-12-10 sur données synthétiques (voir le tableau ci-dessus) : la dimension
 effective de `gemini-embedding-001` est 768, et ces vecteurs ont été stockés et
 recherchés dans la base pgvector locale dédiée. Les preuves techniques
-attendues pour T12 sont donc consignées ; elles restent à examiner.
+attendues pour T12 sont donc consignées et ont été approuvées le 2026-12-10.
 Consigner commandes, environnement et résultats de chaque essai.
 Un test ignoré ou des embeddings simulés ne prouvent pas cette compatibilité.
-T12 reste ouverte jusqu'à l'approbation finale explicite du responsable. Les
-tâches ultérieures qui exigent T12 finalisée, notamment T14, restent bloquées.
+T12 est approuvée définitivement depuis le 2026-12-10. Les tâches ultérieures
+restent conditionnées à leurs propres prérequis : T14 exige aussi T13.
 
 ## Matrice de décisions et d'approbations
 
@@ -310,17 +314,16 @@ périmètre approuvé et une référence vérifiable. « À valider » ne vaut p
 | Sources initiales et formats | [Sources et formats](#sources-et-formats) | Six documents synthétiques nommés, avec leurs rôles et périmètres. | Utilisateur | 2026-12-09 | Liste approuvée en conversation ; [périmètre initial](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549045378). | Liste approuvée ; exemples versionnés |
 | Rôles, ACL et autorité de configuration | [Droits d'accès et provenance](#droits-daccès-et-provenance) | Configuration de confiance versionnée ; rôles JWT et clé interne bornés par environnement et service ; révocation immédiate visée. | Utilisateur | 2026-12-09 | [Confirmation des principes](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) et responsabilité POC approuvée en conversation. | Principes approuvés ; mise en œuvre et révocation à vérifier |
 | Politique de rédaction et rejet des secrets | [Politique de rédaction et traitement des secrets](#politique-de-rédaction-et-traitement-des-secrets) | Rejet des secrets ou données interdites détectés, sans recopier leur contenu ; détection non exhaustive. | Utilisateur | 2026-12-09 | Politique approuvée en conversation ; tests des marqueurs dans le module RAG. | Contrôles POC implémentés ; détection non exhaustive |
-| Embeddings et génération : modèles et versions | [Décisions T12](#décisions-t12-à-instruire) | Gemini cloud : `gemini-embedding-001` en 768 dimensions demandées et `gemini-2.5-flash` aux paramètres ci-dessus. | Utilisateur | En conversation | Choix approuvés en conversation ; conditions, disponibilité, dimension effective et évaluations à vérifier. | Choix provisoires ; intégrations réelles non vérifiées |
-| Stockage | [Décisions T12](#décisions-t12-à-instruire) | PostgreSQL et pgvector en local ; index compatible distinct ou reconstruit lors d'un changement de modèle. | Utilisateur | 2026-12-09 | [Choix confirmé](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; essai local en dimension 3 ci-dessus. | Choix approuvé ; configuration finale et compatibilité Gemini à vérifier |
-| Flux cloud, coûts et données autorisées | [Décisions T12](#décisions-t12-à-instruire) et [flux](#flux-et-frontières-proposés) | Gemini, uniquement données strictement synthétiques et offre gratuite, budget 0 €. | Utilisateur | En conversation | Choix et flux synthétiques approuvés ; conditions et gratuité du compte à vérifier avant appel. | Approuvé sous conditions ; aucun appel réel effectué |
-| Responsabilités Java et versions compatibles | [Décisions T12](#décisions-t12-à-instruire) et [compatibilité](#preuves-de-compatibilité-et-limites) | Java 21 et Spring AI ; ports et adaptateurs dans le module RAG, assemblage dans core-service. | Utilisateur | 2026-12-09 | Démarrage isolé avec doubles et test pgvector local en dimension 3 réussis ; Gemini non vérifié. | Orientation approuvée ; compatibilité complète à vérifier |
+| Embeddings et génération : modèles et versions | [Décisions T12](#décisions-t12-à-instruire) | Gemini cloud : `gemini-embedding-001` en 768 dimensions et `gemini-flash-latest` aux paramètres ci-dessus. | Utilisateur | 2026-12-10 | Approbation finale en conversation ; essais réels réussis, dimension effective 768 ([PR #41](https://github.com/coulzgit/mind-ops/pull/41)). | Approuvé ; qualité et citations à évaluer en T17 |
+| Stockage | [Décisions T12](#décisions-t12-à-instruire) | PostgreSQL et pgvector en local ; index compatible distinct ou reconstruit lors d'un changement de modèle. | Utilisateur | 2026-12-10 | [Choix confirmé](https://github.com/coulzgit/mind-ops/pull/32#issuecomment-7549364776) ; vecteurs Gemini 768 stockés et recherchés dans pgvector 0.8.1 local. | Approuvé ; configuration de production hors périmètre |
+| Flux cloud, coûts et données autorisées | [Décisions T12](#décisions-t12-à-instruire) et [flux](#flux-et-frontières-proposés) | Gemini, uniquement données strictement synthétiques et offre gratuite, budget 0 €. | Utilisateur | 2026-12-10 | Éligibilité gratuite confirmée par l'utilisateur ; approbation finale en conversation. | Approuvé ; données synthétiques uniquement |
+| Responsabilités Java et versions compatibles | [Décisions T12](#décisions-t12-à-instruire) et [compatibilité](#preuves-de-compatibilité-et-limites) | Java 21 et Spring AI ; ports et adaptateurs dans le module RAG, assemblage dans core-service. | Utilisateur | 2026-12-10 | Java 21.0.6, Spring Boot 4.1.1 et Spring AI 2.0.3 : essais réels Gemini et pgvector réussis. | Approuvé |
 | Extraction et limites de découpage T13 | [Extraction, découpage et erreurs](#extraction-découpage-et-erreurs) | Fragments de 1 000 caractères Unicode maximum sans chevauchement ; fichiers limités à 2 Mio et rejet des marqueurs de secrets approuvés. | Utilisateur | 2026-12-09 | Paramètres approuvés en conversation ; tests et limites décrits dans `rag-service/README.md`. | Contrôles POC implémentés ; complétude générale non garantie |
 
 La liste des sources initiales et la politique de rédaction ont été approuvées
-distinctement. T12 reste partiellement validée : après les vérifications,
-le responsable doit examiner les résultats et approuver explicitement la
-décision finale. L'autorisation provisoire de débuter T13 ne constitue pas cette
-approbation finale.
+distinctement. Après examen des essais réels, le responsable a approuvé
+définitivement T12 le 2026-12-10, en conversation. Cette approbation ne couvre
+ni la qualité RAG, à évaluer en T17, ni une utilisation en production.
 
 ## Traçabilité des critères
 
