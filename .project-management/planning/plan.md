@@ -25,6 +25,7 @@ mind-ops/
     copilot-instructions.md
     agents/
     prompts/
+    skills/
   docs/
     architecture/
     runbooks/
@@ -178,6 +179,8 @@ notamment celles du RAG, restent sous `ai/` hors des repertoires `src/main` et
 
 - `.github/copilot-instructions.md`, `.github/agents/` et `.github/prompts/`:
   instructions, agents et prompts reconnus par GitHub Copilot.
+- `.github/skills/`: procedures specialisees reutilisables, chacune dans son
+  dossier avec un fichier `SKILL.md`, sans remplacer les agents ou les prompts.
 - `ai/copilot/instructions/`: eventuelles instructions techniques reutilisables,
   autres que les fichiers reconnus par GitHub Copilot.
 - `ai/copilot/prompts/`: eventuels prompts reutilisables hors de GitHub Copilot.
