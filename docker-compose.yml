@@ -26,6 +26,10 @@ services:
     profiles:
       - rag-test
     image: pgvector/pgvector:0.8.1-pg16
+    mem_limit: 512m
+    cpus: 1.0
+    networks:
+      - pgvector-test
     environment:
       POSTGRES_DB: mindops_vector_test
       POSTGRES_USER: mindops_vector_admin
@@ -48,3 +52,6 @@ services:
 
 volumes:
   mindops-postgres-data:
+
+networks:
+  pgvector-test:

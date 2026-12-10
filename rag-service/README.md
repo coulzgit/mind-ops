@@ -119,11 +119,20 @@ script d'initialisation installe `vector` dans cette base. Le stockage est en
 à sa recréation. Ne pas y placer de données à conserver.
 
 Depuis la racine, avec Docker Compose et Java 21, choisir deux mots de passe
-temporaires distincts pour cette instance **locale de test uniquement** :
+temporaires distincts pour cette instance **locale de test uniquement**.
+La saisie est masquée ; les mots de passe sont ensuite accessibles dans
+l'environnement du processus et via l'inspection Docker, réservée aux
+utilisateurs de confiance :
 
 ```powershell
-$env:MINDOPS_PGVECTOR_ADMIN_PASSWORD = Read-Host 'Mot de passe temporaire administrateur'
-$env:MINDOPS_PGVECTOR_TEST_PASSWORD = Read-Host 'Mot de passe temporaire du test'
+function Read-LocalTestPassword($prompt) {
+    $secure = Read-Host $prompt -AsSecureString
+    $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+    try { [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
+    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr); $secure.Dispose() }
+}
+$env:MINDOPS_PGVECTOR_ADMIN_PASSWORD = Read-LocalTestPassword 'Mot de passe temporaire administrateur'
+$env:MINDOPS_PGVECTOR_TEST_PASSWORD = Read-LocalTestPassword 'Mot de passe temporaire du test'
 $env:MINDOPS_PGVECTOR_TEST_USER = 'mindops_vector_tester'
 docker compose up -d --wait pgvector
 $env:MINDOPS_TEST_PGVECTOR_URL = 'jdbc:postgresql://127.0.0.1:55435/mindops_vector_test'
@@ -154,6 +163,11 @@ docker compose stop pgvector
 La commande `stop` détruit les données temporaires de cette instance ; elle ne
 modifie pas le conteneur ou le volume PostgreSQL LogService. Un échec de
 démarrage ou un test ignoré ne prouve aucune compatibilité.
+Le service utilise un réseau Compose dédié, une limite mémoire de 512 Mio et
+un CPU. La limite mémoire inclut le stockage `tmpfs` de 256 Mio : ce sont des
+limites pour le POC, pas un dimensionnement de production.
+Un utilisateur capable de joindre ce réseau ou de contrôler Docker reste dans la
+frontière de confiance ; ne pas y utiliser de données sensibles.
 
 Le test de contexte démarre Spring Boot et vérifie les composants Ollama et
 pgvector avec un `JdbcTemplate` simulé et sans service Ollama. L'initialisation
