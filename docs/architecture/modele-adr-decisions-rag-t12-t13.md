@@ -3,8 +3,8 @@
 ## Statut et utilisation
 
 **Statut : partiellement validé, décisions restantes à compléter et à approuver.** Ce modèle rassemble les
-décisions de [T12](../../.ia/planning/issues/T12-decisions-rag.md) et les
-décisions préalables à [T13](../../.ia/planning/issues/T13-ingestion-rag.md).
+décisions de [T12](../../.project/planning/issues/T12-decisions-rag.md) et les
+décisions préalables à [T13](../../.project/planning/issues/T13-ingestion-rag.md).
 Il ne remplace pas l'ADR-012 existant et ne prouve ni l'approbation de tous
 les choix, ni la réalisation des tâches.
 

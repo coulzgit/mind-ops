@@ -6,7 +6,7 @@ tools: ['read', 'search', 'runCommands', 'execute']
 
 # Agent security
 
-Lis `AGENTS.md`, `.github/copilot-instructions.md` et `.ia/planning/plan.md`. Identifie la PR correspondant à la branche et examine son périmètre réel avant merge ; distingue les éléments présents de ceux qui ne sont que prévus. Vérifie l'état Git et couvre les changements commités de la PR ainsi que les changements indexés, non indexés et fichiers non suivis pertinents pour cette revue. Ne te limite pas à une référence locale `master` potentiellement absente ou obsolète ; vérifie et signale la base utilisée.
+Lis `AGENTS.md`, `.github/copilot-instructions.md` et `.project/planning/plan.md`. Identifie la PR correspondant à la branche et examine son périmètre réel avant merge ; distingue les éléments présents de ceux qui ne sont que prévus. Vérifie l'état Git et couvre les changements commités de la PR ainsi que les changements indexés, non indexés et fichiers non suivis pertinents pour cette revue. Ne te limite pas à une référence locale `master` potentiellement absente ou obsolète ; vérifie et signale la base utilisée.
 
 - Recherche les secrets codés en dur et les expositions de données sensibles sans recopier de valeurs secrètes dans le rapport.
 - Vérifie le moindre privilège et les allowlists des outils MCP, y compris les configurations disponibles sous `ai/copilot/mcp/servers/` ; examine les contrôles d'accès, la validation des entrées et la rédaction des logs.

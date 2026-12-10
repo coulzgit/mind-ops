@@ -17,6 +17,10 @@ mind-ops/
   pom.xml
   docker-compose.yml
   README.md
+  .project/
+    planning/
+      plan.md
+      issues/
   docs/
     architecture/
     runbooks/
@@ -161,6 +165,10 @@ Les adaptateurs Jira et MCP Server restent en infrastructure:
 - Mettre en place les profils de production, CORS strict, TLS, timeouts et observabilite.
 
 ## 4. Organisation des fichiers IA
+
+Le pilotage du projet reste dans `.project/planning/`, les configurations et
+prompts attendus par GitHub Copilot dans `.github/`, et les ressources RAG et
+autres ressources IA dans `ai/`.
 
 Les instructions, prompts, evaluations RAG, corpus source, exemples et connaissances des agents restent sous `ai/` hors des repertoires `src/main` et `src/test`.
 
