@@ -204,3 +204,7 @@ choisir un autre port ; adapter alors les URL JDBC ci-dessus. Les variables
 Les rôles ne sont créés qu'à l'initialisation du volume ; après un changement
 d'identifiants, supprimer ce volume avec `docker compose down -v` avant de
 redémarrer.
+
+Pour les tests RAG, un service pgvector isolé et activé à la demande est défini
+dans le même fichier Compose. Sa configuration et sa procédure de test sont
+décrites dans [rag-service/README.md](rag-service/README.md#base-pgvector-locale-isolée).
