@@ -4,6 +4,8 @@ Ce module prépare les dépendances Spring AI 2.0.3, Ollama et pgvector dans
 le réacteur Maven Mind Ops, avec Java 21 et Spring Boot 4.1.1 hérités du
 parent. Le pipeline d'ingestion en mémoire est assemblé dans `core-service`
 uniquement sur activation explicite ; il n'active ni modèle ni indexation.
+Voir [HELP.md](HELP.md) pour le schéma du flux interne et l'état de son
+assemblage.
 
 Le choix provisoire du POC a depuis basculé vers Gemini cloud. Les starters
 `spring-ai-starter-model-google-genai` et
