@@ -57,7 +57,8 @@ public final class PgVectorFragmentIndexAdapter implements FragmentIndexPort {
         try {
             return jdbc.query("""
                     SELECT id, content, source_id, source_version, source_date, environment, service,
-                           roles, sha256, start_code_point, end_code_point, ingested_at
+                           roles, sha256, start_code_point, end_code_point, ingested_at,
+                           embedding::text AS embedding
                     FROM rag_fragment_index WHERE id = ?
                     """, rs -> rs.next() ? Optional.of(map(rs)) : Optional.empty(), id);
         } catch (RuntimeException e) {
@@ -103,6 +104,25 @@ public final class PgVectorFragmentIndexAdapter implements FragmentIndexPort {
                 rs.getString("service"), java.util.Arrays.asList(values),
                 rs.getString("sha256"), rs.getInt("start_code_point"),
                 rs.getInt("end_code_point"), rs.getTimestamp("ingested_at").toInstant(),
-                new float[0]);
+                parseVector(rs.getString("embedding")));
+    }
+
+    private float[] parseVector(String literal) {
+        if (literal == null || literal.length() < 2
+                || literal.charAt(0) != '[' || literal.charAt(literal.length() - 1) != ']') {
+            throw new IllegalArgumentException("Invalid stored embedding");
+        }
+        String[] components = literal.substring(1, literal.length() - 1).split(",", -1);
+        if (components.length != dimensions) {
+            throw new IllegalArgumentException("Unexpected stored embedding dimension");
+        }
+        float[] embedding = new float[dimensions];
+        for (int i = 0; i < components.length; i++) {
+            embedding[i] = Float.parseFloat(components[i]);
+            if (!Float.isFinite(embedding[i])) {
+                throw new IllegalArgumentException("Invalid stored embedding value");
+            }
+        }
+        return embedding;
     }
 }
