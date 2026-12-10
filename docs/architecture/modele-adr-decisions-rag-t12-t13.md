@@ -275,6 +275,8 @@ mindops:
 | Démarrage et intégrations | Sous Java 21.0.6, `.\mvnw.cmd -pl rag-service -am test --batch-mode --no-transfer-progress` démarre un contexte Spring Boot 4.1.1 / Spring AI 2.0.3 avec JDBC simulé et vérifie un échange HTTP d'embedding avec un serveur Ollama simulé. | Deux tests réussis ; deux tests locaux d'intégration ignorés lors de cet essai. Aucun appel à un service Ollama réel validé. |
 | pgvector local, 2026-12-10 | Image `pgvector/pgvector:0.8.1-pg16`, digest `sha256:33198da2828a14c30348d2ccb4750833d5ed9a44c88d840a0e523d7417120337` ; PostgreSQL 16.12 et extension `vector` 0.8.1 constatés. Avec la base locale dédiée et Java 21.0.6, `.\mvnw.cmd -pl rag-service '-Dtest=PgvectorLocalIntegrationTest' test --batch-mode --no-transfer-progress` : 1 test réussi, 0 ignoré. | Insertion et recherche dans une table temporaire avec embeddings simulés de dimension 3 ; ne valide ni Gemini ni la dimension effective 768, ni une configuration de production. |
 | Modèles et stockage final | Vérifier versions, dimensions effectives des embeddings, licence, ressources et compatibilité avec la configuration de stockage retenue. | À vérifier ; ne pas inventer les versions ni les dimensions. |
+| Génération Gemini réelle, 2026-12-10 | Sous Java 21.0.6 et Spring AI 2.0.3, avec `MINDOPS_TEST_GEMINI=true` et la clé fournie par l'environnement, `.\mvnw.cmd -pl rag-service '-Dtest=GeminiLiveIntegrationTest' test --batch-mode --no-transfer-progress` : 1 test réussi, 0 ignoré. Modèle `gemini-flash-latest` (alias choisi par l'utilisateur pour cet essai isolé), température 0,2, 2 048 tokens maximum, un candidat, prompt synthétique unique. Éligibilité gratuite confirmée par l'utilisateur pour ce modèle. | Réponse texte non vide obtenue. Ne valide ni la qualité des réponses françaises, ni les citations, ni `gemini-2.5-flash`, qui reste une option. La version exacte derrière l'alias n'a pas été relevée. |
+| Embeddings Gemini réels, 2026-12-10 | Même environnement, avec `MINDOPS_TEST_GEMINI_EMBEDDING=true` : `.\mvnw.cmd -pl rag-service '-Dtest=GeminiEmbeddingLiveIntegrationTest' test --batch-mode --no-transfer-progress` : 1 test réussi, 0 ignoré. Modèle `gemini-embedding-001`, dimension demandée 768, type `RETRIEVAL_DOCUMENT`, un texte synthétique. | Dimension effective constatée : **768**. Ne valide ni le stockage de ces vecteurs dans pgvector, ni la qualité de recherche en français. |
 
 Le socle de la PR #31 est intégré au dépôt. Avant de retenir une combinaison,
 conserver les sources officielles et les résultats des tests associés ; ne pas
@@ -282,15 +284,14 @@ confondre démarrage isolé et compatibilité fonctionnelle avec les services r�
 
 Pendant T13, les vérifications techniques isolées prévues, distinctes du
 pipeline d'ingestion, portent désormais sur Gemini et une base pgvector locale
-dédiée : relever les versions et la dimension effective des embeddings, puis
-vérifier sa compatibilité avec le stockage. Les appels Gemini restent bloqués
-jusqu'à vérification des conditions du compte et de la gratuité ; les tests
-Ollama documentés restent historiques et ne prouvent rien sur Gemini.
-Le test pgvector actuel utilise des embeddings simulés de dimension 3
-et ne démontre pas cette compatibilité. Effectuer aussi un essai de génération
-sur une question synthétique et consigner commandes, environnement et résultats.
-Les essais Gemini et la compatibilité avec ses vecteurs restent à réaliser ;
-un test ignoré ou des embeddings simulés ne prouvent pas cette compatibilité.
+dédiée. Les tests Ollama documentés restent historiques et ne prouvent rien sur Gemini.
+Les essais Gemini réels de génération et d'embeddings ont été réalisés le
+2026-12-10 sur données synthétiques (voir le tableau ci-dessus) : la dimension
+effective de `gemini-embedding-001` est 768. Le stockage de vecteurs Gemini de
+dimension 768 dans pgvector reste à vérifier ; le test pgvector actuel utilise
+des embeddings simulés de dimension 3 et ne démontre pas cette compatibilité.
+Consigner commandes, environnement et résultats de chaque essai.
+Un test ignoré ou des embeddings simulés ne prouvent pas cette compatibilité.
 T12 reste ouverte et aucune compatibilité complète n'est déclarée. Les tâches
 ultérieures qui exigent T12 finalisée, notamment T14, restent bloquées.
 
