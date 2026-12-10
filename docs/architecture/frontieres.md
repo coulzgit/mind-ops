@@ -34,12 +34,18 @@ des interfaces de ports sortants se terminent par `Port`.
 ## Collaboration entre modules fonctionnels
 
 La cible est une équipe d'agents spécialisés dans un environnement commun,
-représentée par les modules `rag-service`, `analyzer-service`,
-`developer-service`, `planner-service`, `architecte-service`,
-`tester-service`, `reviewer-service`, `security-service`,
-`deployment-service` et `dashboard-service`. Cette liste est prospective :
-elle ne prouve pas que chaque module ou agent est déjà implémenté ou constitue
-un processus déployé séparément.
+coordonnée par `orchestrator-service` et représentée par les modules
+`rag-service`, `analyzer-service`, `developer-service`, `planner-service`,
+`architecte-service`, `tester-service`, `reviewer-service`,
+`security-service`, `deployment-service` et `dashboard-service`. Cette liste
+est prospective : elle ne prouve pas que chaque module ou agent est déjà
+implémenté ou constitue un processus déployé séparément.
+
+`orchestrator-service` coordonne les workflows en appelant les capacités des
+modules par leurs contrats et ports ; il ne contourne pas les frontières ni
+n'absorbe les responsabilités métier des agents. Il est distinct de
+`core-service`, qui assure la composition technique des modules sans porter
+l'orchestration fonctionnelle de l'équipe.
 
 Les modules ne s'appellent que si un besoin fonctionnel réel existe, et
 échangent alors par des contrats input/output portés par des ports. Le module

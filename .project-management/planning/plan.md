@@ -104,13 +104,20 @@ autre module.
 
 ### Collaboration des modules et de l'equipe d'agents
 
-La cible est un environnement unique d'ingenierie logicielle avec des agents
-specialises portes par des modules fonctionnels distincts : `rag-service`,
-`analyzer-service`, `developer-service`, `planner-service`,
-`architecte-service`, `tester-service`, `reviewer-service`,
-`security-service`, `deployment-service` et `dashboard-service`. Cette liste
-decrit la cible ; elle ne signifie pas que ces modules, agents ou executables
-existent deja, ni qu'ils seront deployes separement.
+La cible est un environnement unique d'ingenierie logicielle avec un
+`orchestrator-service` et des agents specialises portes par des modules
+fonctionnels distincts : `rag-service`, `analyzer-service`,
+`developer-service`, `planner-service`, `architecte-service`,
+`tester-service`, `reviewer-service`, `security-service`,
+`deployment-service` et `dashboard-service`. Cette liste decrit la cible ;
+elle ne signifie pas que ces modules, agents ou executables existent deja,
+ni qu'ils seront deployes separement.
+
+`orchestrator-service` coordonne les workflows de l'equipe en invoquant les
+capacites des modules par leurs contrats et ports. Il ne contourne pas leurs
+frontieres et n'absorbe pas leurs responsabilites metier. Il est distinct de
+`core-service` : celui-ci reste le point de composition technique et ne porte
+pas l'orchestration fonctionnelle des agents.
 
 Un module ne communique avec un autre que lorsqu'un besoin fonctionnel reel le
 requiert, et uniquement au travers de contrats explicites input/output exposes
