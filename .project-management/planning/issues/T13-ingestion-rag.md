@@ -19,6 +19,14 @@ En parallèle du pipeline, prévoir des essais isolés sur des données strictem
 Pipeline d'ingestion, exemples synthétiques et tests de transformation.
 
 ## Critères d'acceptation
-- [ ] Un document de test produit des fragments associés à sa source et à ses droits.
-- [ ] Un document invalide ou non autorisé est rejeté avec une erreur traçable.
-- [ ] Un test vérifie les limites de découpage configurées et l'absence de secrets dans les sorties.
+- [x] Un document de test produit des fragments associés à sa source et à ses droits.
+- [x] Un document invalide ou non autorisé est rejeté avec une erreur traçable.
+- [x] Un test vérifie les limites de découpage configurées et l'absence de secrets dans les sorties.
+
+## Validation
+Critères vérifiés le 2026-12-10 dans `rag-service` (38 tests réussis, 0 échec) :
+- Fragments, source et droits : `LocalIngestionTest` ingère les six exemples synthétiques (md, pdf, docx, xml, csv, yml) et vérifie la source et les rôles de chaque fragment, l'application des rôles approuvés par source et, dans `IngestDocumentTest`, la version, les dates et les positions.
+- Rejets traçables : `IngestDocumentTest`, `LocalIngestionTest` et `RagIngestionConfigurationTest` couvrent les sources inconnues, l'accès refusé (rôle, environnement, service, identité absente), les documents vides, malformés, chiffrés, modifiés, trop volumineux ou de format inconnu, le XXE et le catalogue ambigu. Chaque rejet porte un motif stable (`UNKNOWN_SOURCE`, `ACCESS_DENIED`, `INVALID_DOCUMENT`, `LIMIT_EXCEEDED`, `SECRET_DETECTED`) et l'identifiant de la source, sans exposer le contenu ni les détails du fournisseur.
+- Limites et secrets : `IngestDocumentTest` vérifie la limite approuvée de 1 000 caractères Unicode sans chevauchement (tailles 0 et 1 001 refusées, texte sans séparateur) ; `LocalIngestionTest`, la limite de 2 Mio ; `SecretDetectorLimitsTest` et `IngestDocumentTest`, le rejet des marqueurs de secrets approuvés sans divulguer leur valeur.
+
+Limites : la taille des fragments est fixée par la politique approuvée dans `RagIngestionConfiguration`, sans propriété externe ; la traçabilité repose sur le motif et l'identifiant de l'exception, sans journal d'audit dédié ; la détection de secrets ne prétend pas être exhaustive.
