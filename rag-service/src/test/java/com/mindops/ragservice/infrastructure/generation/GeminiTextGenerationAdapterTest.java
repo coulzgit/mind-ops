@@ -23,10 +23,10 @@ class GeminiTextGenerationAdapterTest {
     @Test
     void sendsOnlyExplicitPromptMessagesWithNoToolCallbacks() {
         ChatModel model = mock(ChatModel.class);
-        when(model.call(any(Prompt.class))).thenAnswer(invocation -> response("ANSWER\nFact [[C1]]."));
+        when(model.call(any(Prompt.class))).thenAnswer(invocation -> response("ANSWER\n[[C1]] Fact."));
         var adapter = new GeminiTextGenerationAdapter(model);
 
-        assertThat(adapter.generate("system", "question and context")).isEqualTo("ANSWER\nFact [[C1]].");
+        assertThat(adapter.generate("system", "question and context")).isEqualTo("ANSWER\n[[C1]] Fact.");
         var prompt = org.mockito.ArgumentCaptor.forClass(Prompt.class);
         org.mockito.Mockito.verify(model).call(prompt.capture());
         assertThat(prompt.getValue().getSystemMessage().getText()).isEqualTo("system");

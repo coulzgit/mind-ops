@@ -2,11 +2,16 @@ package com.mindops.ragservice.presentation.dto;
 
 import com.mindops.ragservice.application.model.AnswerCitation;
 import com.mindops.ragservice.application.model.AnswerResult;
-import com.mindops.ragservice.application.model.SourceReference;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 public record AnswerQuestionResponse(String status, String answer, List<Citation> citations) {
-    public record Citation(String id, SourceReference source) {
+    public record Citation(String id, Source source) {
+    }
+
+    public record Source(String sourceId, String sourceUri, String version, LocalDate sourceDate,
+                        String sha256, int startCodePoint, int endCodePoint, Instant ingestedAt) {
     }
 
     public static AnswerQuestionResponse from(AnswerResult result) {
@@ -15,6 +20,9 @@ public record AnswerQuestionResponse(String status, String answer, List<Citation
     }
 
     private static Citation citation(AnswerCitation citation) {
-        return new Citation(citation.id(), citation.source());
+        var source = citation.source();
+        return new Citation(citation.id(), new Source(source.sourceId(), source.sourceUri(), source.version(),
+                source.sourceDate(), source.sha256(), source.startCodePoint(), source.endCodePoint(),
+                source.ingestedAt()));
     }
 }

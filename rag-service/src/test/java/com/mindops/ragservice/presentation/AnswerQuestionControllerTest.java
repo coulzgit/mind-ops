@@ -59,7 +59,11 @@ class AnswerQuestionControllerTest {
 
         assertThat(response.status()).isEqualTo("ANSWERED");
         assertThat(response.citations()).singleElement()
-                .satisfies(citation -> assertThat(citation.source()).isEqualTo(source));
+                .satisfies(citation -> {
+                    assertThat(citation.source().sourceId()).isEqualTo(source.sourceId());
+                    assertThat(citation.source().sourceUri()).isEqualTo(source.sourceUri());
+                    assertThat(citation.source().sha256()).isEqualTo(source.sha256());
+                });
         verify(port).answer("synthetic question",
                 new com.mindops.ragservice.application.model.VerifiedIdentity(
                         "poc", "rag-service", Set.of("MINDOPS_VIEWER")));

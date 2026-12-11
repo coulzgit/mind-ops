@@ -78,3 +78,5 @@ mindops:
       max-context-fragments: 5
       max-question-code-points: 1000
       max-context-code-points: 5000
+      # Maximum JSON request body, enforced before deserialization. Env: MINDOPS_RAG_GENERATION_MAX_REQUEST_BYTES
+      max-request-bytes: 8192
