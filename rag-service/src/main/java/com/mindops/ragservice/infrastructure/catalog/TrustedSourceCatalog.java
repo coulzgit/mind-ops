@@ -2,6 +2,7 @@ package com.mindops.ragservice.infrastructure.catalog;
 
 import com.mindops.ragservice.application.model.Source;
 import com.mindops.ragservice.application.port.out.SourceCatalog;
+import com.mindops.ragservice.application.port.out.SourceDirectory;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -10,12 +11,13 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-public final class TrustedSourceCatalog implements SourceCatalog {
+public final class TrustedSourceCatalog implements SourceCatalog, SourceDirectory {
     private final Map<String, Source> sources;
 
     public TrustedSourceCatalog(Path trustedManifest) throws IOException {
@@ -46,5 +48,10 @@ public final class TrustedSourceCatalog implements SourceCatalog {
     @Override
     public Optional<Source> find(String id) {
         return Optional.ofNullable(id == null ? null : sources.get(id));
+    }
+
+    @Override
+    public List<Source> allSources() {
+        return List.copyOf(sources.values());
     }
 }

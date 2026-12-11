@@ -16,7 +16,7 @@ import static org.mockito.Mockito.mock;
 
 class RagIndexingConfigurationTest {
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-            .withUserConfiguration(RagIndexingConfiguration.class);
+            .withUserConfiguration(RagIndexingConfiguration.class, RagEmbeddingConfiguration.class);
 
     @Test
     void doesNotCreateIndexingBeansByDefault() {

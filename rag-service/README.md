@@ -180,9 +180,8 @@ pour des documents réels ou non revus.
 Les fragments préservent les droits, la version, les dates distinctes de source
 et d'ingestion et les positions en points de code. Les erreurs exposent un code
 et, pour une source connue, son identifiant de configuration, jamais le contenu.
-Sans activation de T14 comme décrit ci-dessous, les fragments restent en
-mémoire et aucune indexation, recherche, génération ou transmission cloud
-n'est effectuée.
+Sans activation explicite de l'indexation T14 ou de la recherche T15, aucune
+opération correspondante ni transmission cloud n'est effectuée.
 
 ## Indexation des fragments T14
 
@@ -266,6 +265,58 @@ Depuis la racine du dépôt, vérifier le module avec Java 21 :
 ```powershell
 .\mvnw.cmd -pl rag-service -am test-compile --batch-mode --no-transfer-progress
 ```
+
+## Recherche de fragments autorisés T15
+
+`SearchFragmentsPort` est le port entrant du cas d'utilisation de recherche.
+Il reçoit une question, un `VerifiedIdentity` fourni par un appelant de
+confiance et une limite demandée. Il n'existe toujours pas de contrôleur HTTP :
+le propriétaire de l'appelant doit authentifier l'identité avant de construire
+ce contrat.
+
+La recherche est désactivée par défaut et peut être activée sans activer
+l'ingestion ou l'indexation. Elle exige le catalogue de sources de confiance
+(`mindops.rag.ingestion.catalog`), un fournisseur d'embeddings et la même base
+RAG PostgreSQL séparée que T14. Les migrations restent communes à l'index.
+Le catalogue est chargé au démarrage ; ses permissions sont la source
+d'autorisation actuelle. Une source n'est considérée que si ses rôles,
+environnement et service correspondent à l'identité. Le SQL pgvector applique
+ensuite la liste des sources, leur version/empreinte, les rôles indexés et les
+périmètres avant le classement vectoriel et `LIMIT`. Une modification du
+catalogue exige un redémarrage ; une nouvelle version ou empreinte doit aussi
+être réindexée. Tant que le catalogue et l'index divergent, les fragments
+obsolètes sont exclus et aucune citation incohérente n'est retournée.
+
+Les résultats exposent le texte et une référence exploitable comprenant la clé
+de source, son URI logique, sa version, sa date, son empreinte, les positions
+Unicode et la date d'indexation, ainsi que le score de similarité. La limite
+par défaut est cinq résultats ; une demande positive supérieure à la limite
+configurée est rejetée. Les propriétés restent externalisées :
+
+| Propriété | Variable d'environnement | Défaut / usage |
+|---|---|---|
+| `mindops.rag.search.enabled` | `MINDOPS_RAG_SEARCH_ENABLED` | `false` ; activation explicite |
+| `mindops.rag.search.max-results` | `MINDOPS_RAG_SEARCH_MAX_RESULTS` | `5` ; plafond positif du nombre demandé |
+| `mindops.rag.ingestion.catalog` | `MINDOPS_RAG_INGESTION_CATALOG` | Catalogue de confiance requis pour les ACL et références |
+
+Exemple de configuration pour lire un index existant :
+
+```powershell
+.\mvnw.cmd -P rag-indexing -pl core-service -am package
+$env:SPRING_PROFILES_ACTIVE = 'rag-indexing'
+$env:MINDOPS_RAG_SEARCH_ENABLED = 'true'
+$env:MINDOPS_RAG_INGESTION_CATALOG = (Resolve-Path 'ai\rag\sources.tsv').Path
+$env:SPRING_AI_MODEL_EMBEDDING_TEXT = 'google-genai'
+```
+
+Le reste des propriétés de connexion RAG est identique à T14. Gemini reçoit
+les questions avec `RETRIEVAL_QUERY` et les fragments indexés avec
+`RETRIEVAL_DOCUMENT`. Conformément à l'approbation T12, utiliser uniquement
+des questions et sources synthétiques, vérifier l'éligibilité gratuite du
+compte et respecter le budget approuvé de 0 € avant tout appel cloud réel.
+Les tests automatisés utilisent des doubles déterministes et n'appellent pas
+Gemini. La génération, les citations de réponse et l'interface restent hors
+périmètre de T15.
 
 ## Base pgvector locale isolée
 

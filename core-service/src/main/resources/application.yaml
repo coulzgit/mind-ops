@@ -17,6 +17,7 @@ spring:
             options:
               model: gemini-embedding-001
               dimensions: 768
+              task-type: RETRIEVAL_DOCUMENT
 
   flyway:
     enabled: false
@@ -61,3 +62,8 @@ mindops:
     indexing:
       # Requires ingestion enabled, a configured embedding provider, and a distinct RAG database.
       enabled: false
+    search:
+      # Requires a trusted source catalog, an embedding provider, and the distinct RAG database.
+      enabled: false
+      # Requested result counts above this value are rejected. Env: MINDOPS_RAG_SEARCH_MAX_RESULTS
+      max-results: 5
