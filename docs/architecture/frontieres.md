@@ -34,17 +34,20 @@ des interfaces de ports sortants se terminent par `Port`.
 ## Collaboration entre modules fonctionnels
 
 La cible est une équipe d'agents spécialisés dans un environnement commun,
-coordonnée par `orchestrator-service` et représentée par les modules
-`rag-service`, `analyzer-service`, `developer-service`, `planner-service`,
-`architecte-service`, `tester-service`, `reviewer-service`,
-`security-service`, `deployment-service` et `dashboard-service`. Cette liste
-est prospective : elle ne prouve pas que chaque module ou agent est déjà
-implémenté ou constitue un processus déployé séparément.
+coordonnée par `orchestrator-service`, avec les rôles Planner, Architect,
+Developer, Tester, Reviewer, Security et Deployer. `rag-service` et
+`analyzer-service` restent des capacités fonctionnelles ; `dashboard-service`
+une capacité de présentation et d'opérations. Ils ne sont pas qualifiés d'agents
+autonomes sans contrats de rôle approuvés. Cette liste est prospective : elle
+ne prouve pas que chaque module ou rôle est déjà implémenté ou constitue un
+processus déployé séparément.
 
-`orchestrator-service` coordonne les workflows en appelant les capacités des
-modules par leurs contrats et ports ; il ne contourne pas les frontières ni
-n'absorbe les responsabilités métier des agents. Il est distinct de
-`core-service`, qui assure la composition technique des modules sans porter
+`orchestrator-service` coordonne les workflows en appelant les agents par leurs
+ports entrants et contrats typés ; il ne contourne pas les frontières ni
+n'absorbe les responsabilités métier des agents. Les agents ne s'appellent
+jamais entre eux. Leurs ports sortants exposent uniquement leurs besoins
+techniques propres, pas des dépendances vers d'autres agents. Il est distinct
+de `core-service`, qui assure la composition technique des modules sans porter
 l'orchestration fonctionnelle de l'équipe.
 
 Les modules ne s'appellent que si un besoin fonctionnel réel existe, et
@@ -63,6 +66,14 @@ Les types échangés restent des contrats neutres et sont mappés aux frontière
 Le transport (appel en processus, HTTP, événements ou autre) est un choix
 d'adaptateur et de déploiement, non une dépendance des couches internes. Cette
 règle s'applique aussi aux échanges de `rag-service` avec les autres modules.
+
+La classification des données et ses règles de routage sont imposées par le
+code et les passerelles, jamais par les prompts seuls. En cohérence avec
+[ADR-001](ADR-001%20%E2%80%94%20Plateforme%20d%E2%80%99%C3%A9quipe%20d%E2%80%99agents%20software%20engineering.md),
+une classification absente est confidentielle, les données dérivées héritent
+du niveau le plus strict, et le confidentiel reste local sans repli cloud.
+L'usage du cloud pour des données internes exige masquage et accord
+contractuel.
 
 `ArchitectureTest`, dans `core-service`, importe les classes de production des
 deux racines et contrôle ces règles avec ArchUnit, y compris l'implémentation

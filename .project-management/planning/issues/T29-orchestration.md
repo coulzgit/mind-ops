@@ -1,5 +1,9 @@
 # T29 — Relier collecte, analyse et ticket
 
+Cette fiche concerne uniquement le workflow métier LogService. Elle ne
+correspond pas a `orchestrator-service` ni a l'orchestration des agents
+definie par ADR-001 ; voir les fiches T30-T35.
+
 ## Objectif
 Faire circuler un événement collecté jusqu'à une proposition de ticket traçable.
 
