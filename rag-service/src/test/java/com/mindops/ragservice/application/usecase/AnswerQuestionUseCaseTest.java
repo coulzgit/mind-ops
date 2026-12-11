@@ -33,13 +33,14 @@ class AnswerQuestionUseCaseTest {
         when(search.search(eq("question"), eq(SearchDataClassification.SYNTHETIC), eq(IDENTITY), anyInt()))
                 .thenReturn(List.of(fragment("allowed-1"), fragment("allowed-2")));
         when(generation.generate(org.mockito.ArgumentMatchers.anyString(),
-                org.mockito.ArgumentMatchers.anyString())).thenReturn("ANSWER\nFact [[C1]].");
+                org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn("ANSWER\n[[C1]] First fact.\n[[C2]] Second fact.");
 
         var result = useCase(search, generation).answer("question", IDENTITY);
 
         assertThat(result.status()).isEqualTo(Status.ANSWERED);
-        assertThat(result.citations()).singleElement()
-                .satisfies(citation -> assertThat(citation.source().sourceId()).isEqualTo("allowed-1"));
+        assertThat(result.citations()).extracting(citation -> citation.source().sourceId())
+                .containsExactly("allowed-1", "allowed-2");
         verify(search).search("question", SearchDataClassification.SYNTHETIC, IDENTITY, 5);
     }
 
@@ -71,7 +72,7 @@ class AnswerQuestionUseCaseTest {
     @Test
     void rejectsInventedCitationsAndOversizedContext() {
         var search = searchWith(fragment("allowed-1"));
-        TextGenerationPort generation = (system, prompt) -> "ANSWER\nFact [[C9]].";
+        TextGenerationPort generation = (system, prompt) -> "ANSWER\n[[C9]] Fact.";
 
         assertThatThrownBy(() -> useCase(search, generation).answer("question", IDENTITY))
                 .isInstanceOf(AnswerGenerationException.class)
@@ -85,6 +86,18 @@ class AnswerQuestionUseCaseTest {
 
         TextGenerationPort uncited = (system, prompt) -> "ANSWER\nUnsupported assertion.";
         assertThatThrownBy(() -> useCase(search, uncited).answer("question", IDENTITY))
+                .isInstanceOf(AnswerGenerationException.class)
+                .hasMessage("RAG answer generation failed: INVALID_RESPONSE");
+
+        TextGenerationPort mixedClaims = (system, prompt) ->
+                "ANSWER\n[[C1]] Supported fact. Unsupported assertion.";
+        assertThatThrownBy(() -> useCase(search, mixedClaims).answer("question", IDENTITY))
+                .isInstanceOf(AnswerGenerationException.class)
+                .hasMessage("RAG answer generation failed: INVALID_RESPONSE");
+
+        TextGenerationPort uncitedLine = (system, prompt) ->
+                "ANSWER\n[[C1]] Supported fact.\nUnsupported assertion.";
+        assertThatThrownBy(() -> useCase(search, uncitedLine).answer("question", IDENTITY))
                 .isInstanceOf(AnswerGenerationException.class)
                 .hasMessage("RAG answer generation failed: INVALID_RESPONSE");
     }

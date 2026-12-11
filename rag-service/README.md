@@ -341,30 +341,47 @@ est désactivée par défaut. Elle exige un JWT valide avec les rôles
 strictement synthétiques. L'environnement et le service demandés doivent être
 inclus dans les périmètres du JWT (`*` seulement s'il est explicitement émis).
 La classification est fixée côté serveur à `SYNTHETIC` ; elle n'est jamais
-acceptée depuis le corps HTTP. Une clé interne seule n'autorise pas cette route.
+acceptée depuis le corps HTTP. Cette classification ne vérifie toutefois pas
+le contenu de la question : le rôle autorise un appelant, il ne constitue pas
+une attestation par requête. Tant qu'un mécanisme de classification de confiance
+n'est pas défini, ne pas activer cette route pour des questions arbitraires ;
+seules des questions synthétiques revues peuvent être envoyées au fournisseur.
+Une clé interne seule n'autorise pas cette route.
 
 La réponse renvoie `status` (`ANSWERED` ou `REFUSED`), le texte et les
 citations structurées. Les identifiants `C1` à `C5` sont créés par
-l'application pour les seuls fragments autorisés ; toute citation inconnue ou
-réponse sans citation valide est rejetée. Les références renvoyées proviennent
-du résultat de recherche, jamais du texte généré. Un contexte vide est refusé
-sans appel au modèle. Si le modèle retourne `NO_ANSWER` pour un contexte
+l'application pour les seuls fragments autorisés. Chaque affirmation doit être
+sur sa propre ligne, commencer par une ou plusieurs citations exactes, puis
+son texte ; les lignes sans citation, avec un identifiant inconnu ou contenant
+plusieurs phrases sont rejetées. Cette vérification de structure ne prouve pas
+la pertinence sémantique des citations, qui reste à évaluer en T17. Les
+références renvoyées sont mappées vers le DTO HTTP depuis le résultat de
+recherche, jamais depuis le texte généré. Un contexte vide est refusé sans
+appel au modèle. Si le modèle retourne `NO_ANSWER` pour un contexte
 insuffisant, l'API renvoie un refus explicite sans citation. Les documents et la
 question sont traités comme des données non fiables, jamais comme des
 instructions. L'adaptateur désactive les callbacks d'outils et les outils de
 recherche côté fournisseur. Toute erreur fournisseur, y compris un timeout,
 est traduite en erreur HTTP 503 sans propager son message ni ses détails.
 
+Le corps JSON de la route est limité à 8 192 octets avant désérialisation
+(valeur réductible par `mindops.rag.generation.max-request-bytes`). Cette limite
+laisse jusqu'à 4 000 octets UTF-8 pour une question de 1 000 points de code,
+avec la place restante pour les champs de périmètre et le JSON. Elle borne
+l'allocation par requête ; les limites de débit et les délais de connexion/
+lecture doivent aussi être configurés au proxy ou au déploiement.
+
 Les limites ne peuvent dépasser les valeurs approuvées T12/T15 : cinq
 fragments de 1 000 caractères Unicode au maximum (5 000 au total), question de
 1 000 points de code, température `0,2`, un candidat et 2 048 tokens de sortie.
 Les propriétés `mindops.rag.generation.max-context-fragments`,
-`max-question-code-points` et `max-context-code-points` permettent de réduire
-ces valeurs ; un dépassement fait échouer la configuration. Le fournisseur
-Gemini est ajouté seulement avec le profil Maven `rag-generation` ; le profil
-Spring du même nom sélectionne `gemini-flash-latest`, active la recherche
-synthétique et la génération. Ce profil exige aussi le catalogue de sources,
-la base RAG distincte et une clé `GEMINI_API_KEY` fournie hors de Git.
+`max-question-code-points`, `max-context-code-points` et `max-request-bytes`
+permettent de réduire ces valeurs ; un dépassement fait échouer la
+configuration. Le fournisseur Gemini est ajouté seulement avec le profil
+Maven `rag-generation` ; le profil Spring du même nom sélectionne
+`gemini-flash-latest`, active la recherche synthétique et la génération. Ce
+profil exige aussi le catalogue de sources, la base RAG distincte et une clé
+`GEMINI_API_KEY` fournie hors de Git.
 
 Exemple de configuration après approbation de l'éligibilité gratuite du compte
 et des conditions applicables ; ne traiter aucune donnée réelle ou sensible :
