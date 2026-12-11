@@ -71,3 +71,10 @@ mindops:
       max-query-code-points: 1000
       # Cloud embeddings are opt-in and accept only trusted queries classified as synthetic.
       synthetic-cloud-queries-enabled: false
+    generation:
+      # Requires JWT role MINDOPS_RAG_SYNTHETIC and the opt-in rag-generation Spring/Maven profiles.
+      enabled: false
+      # Defaults derive from the approved T12/T15 limits; configured values cannot exceed these bounds.
+      max-context-fragments: 5
+      max-question-code-points: 1000
+      max-context-code-points: 5000

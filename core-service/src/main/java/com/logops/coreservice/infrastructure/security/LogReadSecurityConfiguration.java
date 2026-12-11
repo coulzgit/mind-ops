@@ -22,6 +22,9 @@ import java.util.stream.Collectors;
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 class LogReadSecurityConfiguration {
+    private static final Set<String> LOG_READ_AUTHORITIES =
+            Set.of("MINDOPS_VIEWER", "MINDOPS_OPERATOR", "MINDOPS_ADMIN", "INTERNAL_SERVICE");
+
     @Bean
     @Order(0)
     SecurityFilterChain logCollectionSecurity(HttpSecurity http) throws Exception {
@@ -58,6 +61,23 @@ class LogReadSecurityConfiguration {
 
     @Bean
     @Order(2)
+    SecurityFilterChain ragApiSecurity(HttpSecurity http, JwtDecoder decoder) throws Exception {
+        http.securityMatcher("/api/rag", "/api/rag/**")
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(
+                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(HttpMethod.POST, "/api/rag/answers")
+                        .hasAuthority("MINDOPS_RAG_SYNTHETIC")
+                        .anyRequest().denyAll())
+                .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.decoder(decoder)
+                        .jwtAuthenticationConverter(new LogReadJwtConverter())));
+        return http.build();
+    }
+
+    @Bean
+    @Order(3)
     SecurityFilterChain existingEndpoints(HttpSecurity http) throws Exception {
         http.csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll());
@@ -66,7 +86,8 @@ class LogReadSecurityConfiguration {
 
     private static AuthorizationDecision readDecision(org.springframework.security.core.Authentication auth) {
         boolean permitted = auth != null && auth.getPrincipal() instanceof LogReadPrincipal principal
-                && principal.scope().isConfigured() && !auth.getAuthorities().isEmpty();
+                && principal.scope().isConfigured() && auth.getAuthorities().stream()
+                .anyMatch(authority -> LOG_READ_AUTHORITIES.contains(authority.getAuthority()));
         return new AuthorizationDecision(permitted);
     }
 

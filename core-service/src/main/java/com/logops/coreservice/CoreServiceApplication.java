@@ -4,6 +4,7 @@ import com.mindops.ragservice.infrastructure.config.RagIngestionConfiguration;
 import com.mindops.ragservice.infrastructure.config.RagIndexingConfiguration;
 import com.mindops.ragservice.infrastructure.config.RagDatabaseConfiguration;
 import com.mindops.ragservice.infrastructure.config.RagEmbeddingConfiguration;
+import com.mindops.ragservice.infrastructure.config.RagGenerationConfiguration;
 import com.mindops.ragservice.infrastructure.config.RagSearchConfiguration;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -19,7 +20,7 @@ import org.springframework.context.annotation.Import;
 @EnableJpaRepositories(basePackages =
         "com.logops.logservice.infrastructure.persistence.repository")
 @Import({RagIngestionConfiguration.class, RagIndexingConfiguration.class, RagSearchConfiguration.class,
-        RagDatabaseConfiguration.class, RagEmbeddingConfiguration.class})
+        RagDatabaseConfiguration.class, RagEmbeddingConfiguration.class, RagGenerationConfiguration.class})
 public class CoreServiceApplication {
 
     public static void main(String[] args) {

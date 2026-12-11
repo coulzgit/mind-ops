@@ -62,10 +62,24 @@ class LogReadSecurityTest {
     @Test
     void rejectsMissingRolesAndUnconfiguredScopes() throws Exception {
         assertEquals(403, get("/api/logs", jwt("OTHER", List.of("dev"), List.of("api")), null));
+        assertEquals(403, get("/api/logs", jwt("MINDOPS_RAG_SYNTHETIC", List.of("dev"), List.of("api")), null));
         assertEquals(403, get("/api/logs", jwt("MINDOPS_VIEWER", List.of(), List.of("api")), null));
         assertEquals(403, get("/api/logs", jwt("MINDOPS_VIEWER", List.of("dev"), List.of()), null));
         assertEquals(404, get("/api/logs/security-test", jwt("MINDOPS_VIEWER", List.of("prod"), List.of("api")), null));
         assertEquals(404, get("/api/logs/security-test", jwt("MINDOPS_VIEWER", List.of("dev"), List.of("other")), null));
+    }
+
+    @Test
+    void ragApiRequiresTheSyntheticJwtRoleAndDoesNotAcceptTheInternalApiKey() throws Exception {
+        assertEquals(401, request("POST", "/api/rag/answers", null, null));
+        assertEquals(403, request("POST", "/api/rag/answers",
+                jwt("MINDOPS_VIEWER", List.of("dev"), List.of("api")), null));
+        assertEquals(404, request("POST", "/api/rag/answers",
+                jwt("MINDOPS_RAG_SYNTHETIC", List.of("dev"), List.of("api")), null));
+        assertEquals(404, request("POST", "/api/rag/answers",
+                jwtRoles(List.of("MINDOPS_VIEWER", "MINDOPS_RAG_SYNTHETIC"),
+                        List.of("dev"), List.of("api")), null));
+        assertEquals(401, request("POST", "/api/rag/answers", null, "synthetic-test-key"));
     }
 
     @Test
@@ -131,6 +145,12 @@ class LogReadSecurityTest {
 
     private String jwt(String role, List<String> environments, List<String> services) throws Exception {
         return sign(claims(role, environments, services).build(), KEYS);
+    }
+
+    private String jwtRoles(List<String> roles, List<String> environments, List<String> services) throws Exception {
+        return sign(new JWTClaimsSet.Builder().issuer(ISSUER).audience(AUDIENCE).subject("user-test")
+                .expirationTime(Date.from(Instant.now().plusSeconds(300)))
+                .claim("roles", roles).claim("environments", environments).claim("services", services).build(), KEYS);
     }
 
     private JWTClaimsSet.Builder claims(String role, List<String> environments, List<String> services) {
