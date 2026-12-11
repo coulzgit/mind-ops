@@ -47,6 +47,10 @@ Les frontières des couches et les tests ArchUnit sont décrits dans
 [docs/architecture/frontieres.md](docs/architecture/frontieres.md).
 La collaboration entre les modules fonctionnels et les contrats via ports y est
 également définie.
+La cible de plateforme d'agents, son orchestrateur et ses règles de
+classification sont décidés dans
+[ADR-001](docs/architecture/ADR-001%20%E2%80%94%20Plateforme%20d%E2%80%99%C3%A9quipe%20d%E2%80%99agents%20software%20engineering.md)
+et séquencés dans le [plan versionné](.project-management/planning/plan.md).
 Le point d'extension indépendant prévu pour AnalyzerEmail est décrit dans
 [docs/architecture/analyzer-email.md](docs/architecture/analyzer-email.md).
 Le modèle métier des événements normalisés est décrit dans
