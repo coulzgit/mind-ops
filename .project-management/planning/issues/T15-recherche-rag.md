@@ -16,6 +16,6 @@ T14 ; faire approuver les règles d'autorisation et le nombre maximal de fragmen
 Recherche testée avec exemples de droits et résultats.
 
 ## Critères d'acceptation
-- [ ] Les tests couvrent source autorisée, source interdite et absence de résultat.
-- [ ] Aucun fragment interdit n'est transmis dans le contexte retourné.
-- [ ] Chaque résultat comporte une référence de source exploitable et respecte la limite configurée.
+- [x] Les tests couvrent source autorisée, source interdite et absence de résultat.
+- [x] Aucun fragment interdit n'est transmis dans le contexte retourné.
+- [x] Chaque résultat comporte une référence de source exploitable et respecte la limite configurée.

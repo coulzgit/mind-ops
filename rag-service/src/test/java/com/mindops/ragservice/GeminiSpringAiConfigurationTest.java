@@ -3,6 +3,7 @@ package com.mindops.ragservice;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.google.genai.GoogleGenAiChatModel;
 import org.springframework.ai.google.genai.text.GoogleGenAiTextEmbeddingModel;
+import org.springframework.ai.google.genai.text.GoogleGenAiTextEmbeddingOptions;
 import org.springframework.ai.ollama.OllamaChatModel;
 import org.springframework.ai.ollama.OllamaEmbeddingModel;
 import org.springframework.ai.vectorstore.pgvector.PgVectorStore;
@@ -27,6 +28,7 @@ import static org.mockito.Mockito.mock;
         "spring.ai.google.genai.chat.options.model=gemini-flash-latest",
         "spring.ai.google.genai.embedding.text.options.model=gemini-embedding-001",
         "spring.ai.google.genai.embedding.text.options.dimensions=768",
+        "spring.ai.google.genai.embedding.text.options.task-type=RETRIEVAL_DOCUMENT",
         "spring.ai.vectorstore.pgvector.initialize-schema=false"
 })
 class GeminiSpringAiConfigurationTest {
@@ -43,6 +45,8 @@ class GeminiSpringAiConfigurationTest {
 
         var chatOptions = context.getBean(GoogleGenAiChatModel.class).getDefaultOptions();
         assertThat(chatOptions.getModel()).isEqualTo("gemini-flash-latest");
+        assertThat(context.getBean(GoogleGenAiTextEmbeddingModel.class).options.getTaskType())
+                .isEqualTo(GoogleGenAiTextEmbeddingOptions.TaskType.RETRIEVAL_DOCUMENT);
     }
 
     @SpringBootConfiguration
