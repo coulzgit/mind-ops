@@ -106,14 +106,83 @@ developer-agent/
 record TaskEnvelope(
     UUID runId, UUID taskId, AgentRole role,
     DataClassification classification,
+    ContractVersion contractVersion,
     List<ArtifactRef> inputs,
     int attempt, Budget budget) {}
 
 record AgentResult(
     UUID taskId, ResultStatus status,
+    ContractVersion contractVersion,
     List<ArtifactRef> artifacts,
     List<Evidence> evidence) {}
+
+record ContractVersion(String contractId, int major, int minor) {}
+
+record ArtifactVersionRef(UUID artifactId, String version) {}
+
+record ArtifactRef(
+    UUID artifactId, String version, String sha256,
+    String mediaType, long sizeBytes,
+    DataClassification classification,
+    List<ArtifactVersionRef> provenance) {}
+
+record Budget(
+    Instant deadline, Duration maxRuntime,
+    long maxModelCalls, long maxToolCalls, long maxTokens,
+    Optional<Money> maxCost) {}
+
+record Money(BigDecimal amount, Currency currency) {}
 ```
+
+### Références et stockage des artefacts
+
+Les contrats transportent des références, jamais le contenu binaire ni des
+détails de stockage. `artifactId` identifie l'artefact logique et `version`
+une version immuable ; `sha256` vérifie l'intégrité, `mediaType` décrit le
+format et `sizeBytes` sa taille. `provenance` référence les artefacts sources ;
+la classification d'un résultat ne peut être moins restrictive que celle de
+ses sources.
+
+La référence ne révèle ni chemin local, ni bucket, ni URL signée. Un port
+autorisé résout l'artefact après vérification des droits, de l'intégrité et de
+la classification publiée dans le catalogue de confiance. Une référence
+absente, expirée, inaccessible ou dont le digest est invalide produit une
+erreur explicite ; aucun contenu de remplacement n'est fourni.
+
+### Versionnement des contrats
+
+Chaque contrat échangé porte un `contractId` stable et une version de schéma
+`major.minor`, indépendante de la version Maven et de la version des artefacts.
+Une évolution additive et compatible incrémente `minor` ; une évolution
+incompatible incrémente `major`. Un consommateur qui ne prend pas en charge
+la version majeure reçue refuse le message explicitement. Les adaptations
+entre versions restent aux frontières des modules, jamais dans le domaine.
+Les versions d'artefacts restent immuables et leur digest identifie le contenu
+exact, indépendamment du stockage choisi.
+
+### Tentatives et budgets
+
+`attempt` est le numéro d'exécution métier de la tâche : la première exécution
+vaut `1` ; chaque nouvelle exécution après l'échec d'une porte l'incrémente.
+Il est attribué et persisté par l'orchestrateur, seul détenteur de l'état.
+Après trois exécutions métier infructueuses au total, aucune quatrième
+exécution agentique n'est lancée ; le run est escaladé à un humain avec ses
+preuves. Les retries techniques d'un appel idempotent sont distincts du
+compteur métier et bornés par une politique explicite du port ou de la
+passerelle. Une clé d'idempotence empêche de répéter un effet déjà appliqué.
+
+Le budget impose une échéance UTC, une durée maximale, des plafonds d'appels
+modèle et outil, et un plafond de tokens d'entrée et de sortie cumulés.
+`maxCost` peut rester absent tant que les fournisseurs et la mesure des coûts
+ne sont pas définis ; lorsqu'il est présent, le montant et la devise sont
+explicites. Son absence ne rend pas les autres limites optionnelles. Les
+limites obligatoires sont finies et positives. L'orchestrateur et les gateways
+mesurent et imposent les consommations ; ils réservent le budget avant chaque
+appel pour que les appels concurrents ne dépassent pas les plafonds. Une
+sous-tâche ne reçoit jamais plus que le reliquat de son parent, et un agent ne
+peut ni augmenter ni réinitialiser son budget. À épuisement, les nouveaux
+appels sont arrêtés, le run passe à `BUDGET_EXHAUSTED` et est escaladé à un
+humain ; aucun résultat de succès n'est émis.
 
 Règles vérifiées par ArchUnit et Maven :
 
