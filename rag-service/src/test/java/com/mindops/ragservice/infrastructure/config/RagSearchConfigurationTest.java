@@ -24,10 +24,12 @@ class RagSearchConfigurationTest {
 
     @Test
     void wiresSearchWithConfiguredResultCeiling() {
-        contextRunner.withPropertyValues("mindops.rag.search.enabled=true", "mindops.rag.search.max-results=3")
+        contextRunner.withPropertyValues("mindops.rag.search.enabled=true", "mindops.rag.search.max-results=3",
+                        "mindops.rag.search.synthetic-cloud-queries-enabled=true")
                 .run(context -> {
                     assertThat(context).hasSingleBean(SearchFragmentsPort.class);
                     assertThat(context.getBean(SearchLimits.class).maxResults()).isEqualTo(3);
+                    assertThat(context.getBean(SearchLimits.class).syntheticCloudQueriesEnabled()).isTrue();
                 });
     }
 
@@ -36,8 +38,15 @@ class RagSearchConfigurationTest {
         contextRunner.withPropertyValues("mindops.rag.search.enabled=true").run(context -> {
             assertThat(context).hasNotFailed();
             assertThat(context.getBean(SearchLimits.class).maxResults()).isEqualTo(5);
+            assertThat(context.getBean(SearchLimits.class).maxQueryCodePoints()).isEqualTo(1000);
+            assertThat(context.getBean(SearchLimits.class).syntheticCloudQueriesEnabled()).isFalse();
         });
         contextRunner.withPropertyValues("mindops.rag.search.enabled=true", "mindops.rag.search.max-results=0")
+                .run(context -> assertThat(context).hasFailed());
+        contextRunner.withPropertyValues("mindops.rag.search.enabled=true", "mindops.rag.search.max-results=6")
+                .run(context -> assertThat(context).hasFailed());
+        contextRunner.withPropertyValues("mindops.rag.search.enabled=true",
+                        "mindops.rag.search.max-query-code-points=1001")
                 .run(context -> assertThat(context).hasFailed());
     }
 }

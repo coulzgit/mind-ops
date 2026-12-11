@@ -83,6 +83,9 @@ class PgVectorFragmentSearchAdapterTest {
         assertThatThrownBy(() -> adapter.search(new float[768], VIEWER, List.of(source()), 2))
                 .isInstanceOf(SearchException.class)
                 .hasMessage("Fragment search rejected: INVALID_VECTOR");
+        assertThatThrownBy(() -> adapter.search(vector(), VIEWER, List.of(source()), 6))
+                .isInstanceOf(SearchException.class)
+                .hasMessage("Fragment search rejected: INVALID_QUERY");
 
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         when(jdbc.query(anyString(), any(PreparedStatementSetter.class), any(ResultSetExtractor.class)))

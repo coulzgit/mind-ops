@@ -269,10 +269,13 @@ Depuis la racine du dépôt, vérifier le module avec Java 21 :
 ## Recherche de fragments autorisés T15
 
 `SearchFragmentsPort` est le port entrant du cas d'utilisation de recherche.
-Il reçoit une question, un `VerifiedIdentity` fourni par un appelant de
-confiance et une limite demandée. Il n'existe toujours pas de contrôleur HTTP :
-le propriétaire de l'appelant doit authentifier l'identité avant de construire
-ce contrat.
+Il reçoit une question, sa classification, un `VerifiedIdentity` fourni par un
+appelant de confiance et une limite demandée. L'appelant doit authentifier
+l'identité et établir la classification depuis une frontière de confiance ;
+ne jamais reprendre une classification déclarée par un utilisateur non fiable.
+Pour T12, seule la classification `SYNTHETIC` est autorisée à l'embedding
+Gemini. Une classification absente ou autre est refusée avant tout appel au
+fournisseur. Il n'existe toujours pas de contrôleur HTTP.
 
 La recherche est désactivée par défaut et peut être activée sans activer
 l'ingestion ou l'indexation. Elle exige le catalogue de sources de confiance
@@ -296,7 +299,9 @@ configurée est rejetée. Les propriétés restent externalisées :
 | Propriété | Variable d'environnement | Défaut / usage |
 |---|---|---|
 | `mindops.rag.search.enabled` | `MINDOPS_RAG_SEARCH_ENABLED` | `false` ; activation explicite |
-| `mindops.rag.search.max-results` | `MINDOPS_RAG_SEARCH_MAX_RESULTS` | `5` ; plafond positif du nombre demandé |
+| `mindops.rag.search.max-results` | `MINDOPS_RAG_SEARCH_MAX_RESULTS` | `5` par défaut, plafond absolu approuvé ; une valeur inférieure est permise |
+| `mindops.rag.search.max-query-code-points` | `MINDOPS_RAG_SEARCH_MAX_QUERY_CODE_POINTS` | `1000`, maximum T13 en points de code |
+| `mindops.rag.search.synthetic-cloud-queries-enabled` | `MINDOPS_RAG_SEARCH_SYNTHETIC_CLOUD_QUERIES_ENABLED` | `false` ; opt-in distinct pour l'embedding cloud des requêtes synthétiques |
 | `mindops.rag.ingestion.catalog` | `MINDOPS_RAG_INGESTION_CATALOG` | Catalogue de confiance requis pour les ACL et références |
 
 Exemple de configuration pour lire un index existant :
@@ -305,15 +310,21 @@ Exemple de configuration pour lire un index existant :
 .\mvnw.cmd -P rag-indexing -pl core-service -am package
 $env:SPRING_PROFILES_ACTIVE = 'rag-indexing'
 $env:MINDOPS_RAG_SEARCH_ENABLED = 'true'
+$env:MINDOPS_RAG_SEARCH_SYNTHETIC_CLOUD_QUERIES_ENABLED = 'true'
 $env:MINDOPS_RAG_INGESTION_CATALOG = (Resolve-Path 'ai\rag\sources.tsv').Path
 $env:SPRING_AI_MODEL_EMBEDDING_TEXT = 'google-genai'
 ```
 
 Le reste des propriétés de connexion RAG est identique à T14. Gemini reçoit
 les questions avec `RETRIEVAL_QUERY` et les fragments indexés avec
-`RETRIEVAL_DOCUMENT`. Conformément à l'approbation T12, utiliser uniquement
-des questions et sources synthétiques, vérifier l'éligibilité gratuite du
-compte et respecter le budget approuvé de 0 € avant tout appel cloud réel.
+`RETRIEVAL_DOCUMENT`. L'opt-in cloud est désactivé par défaut ; l'activer
+uniquement après vérification de l'éligibilité gratuite et des conditions du
+compte. Même activé, le cas d'utilisation accepte uniquement des requêtes
+classées `SYNTHETIC` par l'appelant de confiance et limite leur taille à 1 000
+points de code. Les données internes, confidentielles ou sans classification
+ne sont pas envoyées au cloud. Le plafond de résultats reste au plus cinq.
+Conformément à l'approbation T12, respecter le budget de 0 € avant tout appel
+cloud réel.
 Les tests automatisés utilisent des doubles déterministes et n'appellent pas
 Gemini. La génération, les citations de réponse et l'interface restent hors
 périmètre de T15.

@@ -65,5 +65,9 @@ mindops:
     search:
       # Requires a trusted source catalog, an embedding provider, and the distinct RAG database.
       enabled: false
-      # Requested result counts above this value are rejected. Env: MINDOPS_RAG_SEARCH_MAX_RESULTS
+      # Requested result counts are bounded by the approved five-result POC ceiling.
       max-results: 5
+      # Search queries may not exceed the approved T13 fragment-size ceiling. Env: MINDOPS_RAG_SEARCH_MAX_QUERY_CODE_POINTS
+      max-query-code-points: 1000
+      # Cloud embeddings are opt-in and accept only trusted queries classified as synthetic.
+      synthetic-cloud-queries-enabled: false
