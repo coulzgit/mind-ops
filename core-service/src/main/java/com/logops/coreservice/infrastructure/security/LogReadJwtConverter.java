@@ -10,7 +10,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 public class LogReadJwtConverter implements Converter<Jwt, UsernamePasswordAuthenticationToken> {
-    private static final Set<String> ROLES = Set.of("MINDOPS_VIEWER", "MINDOPS_OPERATOR", "MINDOPS_ADMIN");
+    private static final Set<String> ROLES =
+            Set.of("MINDOPS_VIEWER", "MINDOPS_OPERATOR", "MINDOPS_ADMIN", "MINDOPS_RAG_SYNTHETIC");
 
     @Override
     public UsernamePasswordAuthenticationToken convert(Jwt jwt) {

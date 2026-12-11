@@ -201,8 +201,8 @@ dates. L'index utilise des vecteurs Gemini de 768 dimensions.
 `IngestAndIndexDocumentPort` relie le cas d'utilisation d'ingestion T13 au port
 d'indexation T14 : seuls les fragments retournés après validation de la source,
 des droits, de l'empreinte, de l'extraction et du détecteur de secrets sont
-transmis à l'indexeur. Il n'existe toujours pas d'endpoint HTTP RAG ; un
-appelant applicatif doit fournir un `VerifiedIdentity` vérifié par son
+transmis à l'indexeur. Aucun endpoint HTTP d'ingestion/indexation n'est exposé ;
+un appelant applicatif doit fournir un `VerifiedIdentity` vérifié par son
 propriétaire.
 
 L'indexation est désactivée par défaut. Pour l'activer, configurer à la fois
@@ -275,7 +275,9 @@ l'identité et établir la classification depuis une frontière de confiance ;
 ne jamais reprendre une classification déclarée par un utilisateur non fiable.
 Pour T12, seule la classification `SYNTHETIC` est autorisée à l'embedding
 Gemini. Une classification absente ou autre est refusée avant tout appel au
-fournisseur. Il n'existe toujours pas de contrôleur HTTP.
+fournisseur. T16 expose une API de réponse qui fixe la classification à
+`SYNTHETIC` uniquement après authentification avec le rôle dédié ; aucun
+endpoint HTTP de recherche directe n'est exposé.
 
 La recherche est désactivée par défaut et peut être activée sans activer
 l'ingestion ou l'indexation. Elle exige le catalogue de sources de confiance
@@ -328,6 +330,60 @@ cloud réel.
 Les tests automatisés utilisent des doubles déterministes et n'appellent pas
 Gemini. La génération, les citations de réponse et l'interface restent hors
 périmètre de T15.
+
+## Génération de réponses avec citations T16
+
+`POST /api/rag/answers` reçoit `question`, `environment` et `service`. La route
+est désactivée par défaut. Elle exige un JWT valide avec les rôles
+`MINDOPS_RAG_SYNTHETIC` et au moins un rôle source (`MINDOPS_VIEWER`,
+`MINDOPS_OPERATOR` ou `MINDOPS_ADMIN`). L'émetteur de confiance ne doit accorder
+`MINDOPS_RAG_SYNTHETIC` qu'aux appelants autorisés à envoyer des données
+strictement synthétiques. L'environnement et le service demandés doivent être
+inclus dans les périmètres du JWT (`*` seulement s'il est explicitement émis).
+La classification est fixée côté serveur à `SYNTHETIC` ; elle n'est jamais
+acceptée depuis le corps HTTP. Une clé interne seule n'autorise pas cette route.
+
+La réponse renvoie `status` (`ANSWERED` ou `REFUSED`), le texte et les
+citations structurées. Les identifiants `C1` à `C5` sont créés par
+l'application pour les seuls fragments autorisés ; toute citation inconnue ou
+réponse sans citation valide est rejetée. Les références renvoyées proviennent
+du résultat de recherche, jamais du texte généré. Un contexte vide est refusé
+sans appel au modèle. Si le modèle retourne `NO_ANSWER` pour un contexte
+insuffisant, l'API renvoie un refus explicite sans citation. Les documents et la
+question sont traités comme des données non fiables, jamais comme des
+instructions. L'adaptateur désactive les callbacks d'outils et les outils de
+recherche côté fournisseur. Toute erreur fournisseur, y compris un timeout,
+est traduite en erreur HTTP 503 sans propager son message ni ses détails.
+
+Les limites ne peuvent dépasser les valeurs approuvées T12/T15 : cinq
+fragments de 1 000 caractères Unicode au maximum (5 000 au total), question de
+1 000 points de code, température `0,2`, un candidat et 2 048 tokens de sortie.
+Les propriétés `mindops.rag.generation.max-context-fragments`,
+`max-question-code-points` et `max-context-code-points` permettent de réduire
+ces valeurs ; un dépassement fait échouer la configuration. Le fournisseur
+Gemini est ajouté seulement avec le profil Maven `rag-generation` ; le profil
+Spring du même nom sélectionne `gemini-flash-latest`, active la recherche
+synthétique et la génération. Ce profil exige aussi le catalogue de sources,
+la base RAG distincte et une clé `GEMINI_API_KEY` fournie hors de Git.
+
+Exemple de configuration après approbation de l'éligibilité gratuite du compte
+et des conditions applicables ; ne traiter aucune donnée réelle ou sensible :
+
+```powershell
+.\mvnw.cmd -P rag-generation -pl core-service -am package
+$env:SPRING_PROFILES_ACTIVE = 'dev,rag-generation'
+$env:GEMINI_API_KEY = '<clé fournie par l'environnement>'
+$env:MINDOPS_RAG_INGESTION_CATALOG = (Resolve-Path 'ai\rag\sources.tsv').Path
+```
+
+Configurer également les cinq variables de connexion RAG T14 décrites plus
+haut. Seul un jeton émis avec `MINDOPS_RAG_SYNTHETIC` et les rôles ACL requis
+peut appeler la route ; un exemple de corps est
+`{"question":"Question synthétique","environment":"poc","service":"rag-service"}`.
+Les tests utilisent des doubles déterministes ; aucun appel Gemini réel n'est
+requis ou effectué par les tests. La qualité sémantique des réponses, des
+citations et des refus doit encore être évaluée selon T17 ; le respect du
+prompt par un modèle n'est pas une preuve de qualité.
 
 ## Base pgvector locale isolée
 

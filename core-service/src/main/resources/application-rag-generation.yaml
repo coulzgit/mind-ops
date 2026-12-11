@@ -1,0 +1,36 @@
+spring:
+  autoconfigure:
+    exclude: []
+  ai:
+    model:
+      chat: google-genai
+      embedding:
+        text: google-genai
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY:}
+        chat:
+          options:
+            model: gemini-flash-latest
+            temperature: 0.2
+            max-output-tokens: 2048
+            candidate-count: 1
+            google-search-retrieval: false
+            include-server-side-tool-invocations: false
+        embedding:
+          api-key: ${GEMINI_API_KEY:}
+          text:
+            options:
+              model: gemini-embedding-001
+              dimensions: 768
+              task-type: RETRIEVAL_QUERY
+
+mindops:
+  rag:
+    search:
+      enabled: true
+      max-results: 5
+      max-query-code-points: 1000
+      synthetic-cloud-queries-enabled: true
+    generation:
+      enabled: true

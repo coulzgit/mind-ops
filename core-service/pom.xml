@@ -90,6 +90,21 @@
             </dependencies>
         </profile>
         <profile>
+            <id>rag-generation</id>
+            <dependencies>
+                <dependency>
+                    <groupId>org.springframework.ai</groupId>
+                    <artifactId>spring-ai-starter-model-google-genai</artifactId>
+                    <version>2.0.3</version>
+                </dependency>
+                <dependency>
+                    <groupId>org.springframework.ai</groupId>
+                    <artifactId>spring-ai-starter-model-google-genai-embedding</artifactId>
+                    <version>2.0.3</version>
+                </dependency>
+            </dependencies>
+        </profile>
+        <profile>
             <id>int</id>
             <build>
                 <plugins>
