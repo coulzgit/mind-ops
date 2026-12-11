@@ -25,7 +25,7 @@ public class RagSearchConfiguration {
     @ConditionalOnMissingBean(SearchFragmentsPort.class)
     SearchFragmentsPort searchFragments(EmbeddingPort embeddings, FragmentSearchPort index,
                                         SourceDirectory sources, SearchLimits limits) {
-        return new SearchFragmentsUseCase(embeddings, index, sources, limits.maxResults());
+        return new SearchFragmentsUseCase(embeddings, index, sources, limits.toPolicy());
     }
 
     @Bean

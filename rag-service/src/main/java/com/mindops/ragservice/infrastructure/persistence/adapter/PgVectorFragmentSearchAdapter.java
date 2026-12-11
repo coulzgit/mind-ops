@@ -2,6 +2,7 @@ package com.mindops.ragservice.infrastructure.persistence.adapter;
 
 import com.mindops.ragservice.application.exception.SearchException;
 import com.mindops.ragservice.application.model.FragmentSearchMatch;
+import com.mindops.ragservice.application.model.SearchPolicy;
 import com.mindops.ragservice.application.model.Source;
 import com.mindops.ragservice.application.model.VerifiedIdentity;
 import com.mindops.ragservice.application.port.out.FragmentSearchPort;
@@ -48,7 +49,8 @@ public final class PgVectorFragmentSearchAdapter implements FragmentSearchPort {
     @Override
     public List<FragmentSearchMatch> search(float[] queryEmbedding, VerifiedIdentity identity,
                                             List<Source> authorizedSources, int maxResults) {
-        if (identity == null || authorizedSources == null || maxResults < 1) {
+        if (identity == null || authorizedSources == null || maxResults < 1
+                || maxResults > SearchPolicy.ABSOLUTE_MAX_RESULTS) {
             throw new SearchException(SearchException.Reason.INVALID_QUERY);
         }
         validateVector(queryEmbedding);
