@@ -84,3 +84,23 @@ jobs:
             log-service/target/surefire-reports/TEST-com.logops.logservice.infrastructure.persistence.PostgresPersistenceIntegrationTest.xml \
             log-service/target/surefire-reports/TEST-com.logops.logservice.infrastructure.jira.PostgresJiraPublicationTest.xml \
             log-service/target/surefire-reports/TEST-com.logops.logservice.infrastructure.jira.PostgresJiraRecoveryTest.xml
+
+      - name: Upload Surefire reports
+        id: upload-surefire
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: '**/target/surefire-reports/'
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publish report link in job summary
+        if: always() && steps.upload-surefire.outputs.artifact-url != ''
+        run: |
+          {
+            echo "### Rapports Surefire"
+            echo "- Run : ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo "- Commit : ${GITHUB_SHA}"
+            echo "- [Télécharger l'artifact](${{ steps.upload-surefire.outputs.artifact-url }})"
+          } >> "$GITHUB_STEP_SUMMARY"
