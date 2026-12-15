@@ -1,15 +1,18 @@
 name: CI
 
+# Déclencheurs : PR ciblant master (validation avant merge) et push sur master (contrôle post-merge)
 on:
   pull_request:
     branches: [master]
   push:
     branches: [master]
 
+# Un seul run actif par workflow et par ref : un nouveau push annule le run précédent encore en cours
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Moindre privilège : le token n'a qu'un accès en lecture au dépôt
 permissions:
   contents: read
 
@@ -17,7 +20,9 @@ jobs:
   maven-java-21:
     name: Maven Build & Test (Java 21)
     runs-on: ubuntu-latest
+    # Bases PostgreSQL éphémères pour les tests d'intégration (identifiants de test jetables, sans lien avec un environnement réel)
     services:
+      # Base principale : persistance du log-service (port hôte 5432)
       postgres:
         image: postgres:16-alpine
         env:
@@ -26,11 +31,13 @@ jobs:
           POSTGRES_PASSWORD: mindops_test
         ports:
           - 5432:5432
+        # Le job n'attend le service que lorsque pg_isready répond (5 essais max, toutes les 10 s)
         options: >-
           --health-cmd "pg_isready -U mindops_test -d mindops_test"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      # Seconde base, dédiée aux tests de publication/reprise Jira (port hôte 5433, 5432 dans le conteneur)
       jira-postgres:
         image: postgres:16-alpine
         env:
@@ -44,6 +51,7 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+    # Paramètres de connexion lus par les tests d'intégration ; sans eux, ces tests sont ignorés
     env:
       MINDOPS_TEST_POSTGRES_URL: jdbc:postgresql://localhost:5432/mindops_test
       MINDOPS_TEST_POSTGRES_USERNAME: mindops_test
@@ -55,9 +63,11 @@ jobs:
       MINDOPS_JIRA_TEST_POSTGRES_PASSWORD: mindops_test
 
     steps:
+      # Récupère le code du commit testé
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      # Installe Java 21 (requis par le projet) et met en cache le dépôt Maven local
       - name: Set up JDK 21
         uses: actions/setup-java@v5
         with:
@@ -65,26 +75,37 @@ jobs:
           java-version: '21'
           cache: maven
 
+      # Le bit exécutable peut être perdu au checkout ; nécessaire pour lancer ./mvnw
       - name: Make Maven Wrapper executable (Unix)
         if: runner.os != 'Windows'
         run: chmod +x ./mvnw
 
+      # Vérification rapide de la structure des modules et du POM avant la compilation
+      # --batch-mode : logs sans couleurs ; --no-transfer-progress : pas de barres de téléchargement
       - name: Validate Maven reactor
         run: ./mvnw validate --batch-mode --no-transfer-progress
 
+      # Compile, exécute les tests (Surefire) puis les vérifications de la phase verify
       - name: Build and run tests
         run: ./mvnw clean verify --batch-mode --no-transfer-progress
 
+      # Garde-fou : un test PostgreSQL ignoré (variables absentes) ferait passer le build sans rien vérifier ;
+      # on exige donc que ces trois rapports existent et que les tests aient réellement été exécutés
       - name: Require PostgreSQL integration tests to execute
         run: |
+          # Compile le vérificateur dans un dossier temporaire du runner
           mkdir -p "$RUNNER_TEMP/surefire-check"
           javac -d "$RUNNER_TEMP/surefire-check" .github/scripts/RequireSurefireReports.java .github/scripts/RequireSurefireReportsTest.java
+          # Auto-test du vérificateur avant de l'utiliser
           java -cp "$RUNNER_TEMP/surefire-check" RequireSurefireReportsTest
+          # Contrôle des rapports Surefire des tests d'intégration PostgreSQL (persistance, publication Jira, reprise Jira)
           java -cp "$RUNNER_TEMP/surefire-check" RequireSurefireReports \
             log-service/target/surefire-reports/TEST-com.logops.logservice.infrastructure.persistence.PostgresPersistenceIntegrationTest.xml \
             log-service/target/surefire-reports/TEST-com.logops.logservice.infrastructure.jira.PostgresJiraPublicationTest.xml \
             log-service/target/surefire-reports/TEST-com.logops.logservice.infrastructure.jira.PostgresJiraRecoveryTest.xml
 
+      # Conserve les rapports (.txt et .xml) pour les réviseurs, même si une étape précédente a échoué
+      # Nom unique par run et par tentative pour éviter les collisions lors d'un re-run
       - name: Upload Surefire reports
         id: upload-surefire
         if: always()
@@ -95,6 +116,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # Ajoute au résumé du job le lien du run, le commit et le téléchargement de l'artifact
+      # (ignoré si l'upload n'a produit aucun artifact)
       - name: Publish report link in job summary
         if: always() && steps.upload-surefire.outputs.artifact-url != ''
         run: |
