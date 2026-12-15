@@ -1,0 +1,31 @@
+name: Dependency Review
+
+# Analyse les dépendances ajoutées ou modifiées par une PR avant leur arrivée sur master
+on:
+  pull_request:
+    branches: [master]
+
+# Un seul run actif par PR : un nouveau push annule le run précédent
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Moindre privilège : lecture du dépôt uniquement
+permissions:
+  contents: read
+
+jobs:
+  dependency-review:
+    name: Dependency Review
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      # Compare les dépendances (pom.xml) entre la base et le head de la PR via l'API de dependency review
+      # fail-on-severity : le check échoue à partir de ce niveau de vulnérabilité (low, moderate, high, critical)
+      # v5 tourne sur Node 24 (la v4 cible Node 20, déprécié)
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
