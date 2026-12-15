@@ -27,6 +27,16 @@ Les étapes de la plateforme d'agents definies par ADR-001 sont detaillees ici :
 | 6 — Portes Tester et Security | [T34 portes de qualité et sécurité](T34-quality-security-gates.md) |
 | 7 — Architect et Deployer | [T35 extension du pilote et déploiement](T35-architect-deployer.md) |
 
-T30 à T35 sont des tâches futures non commencées ; leurs critères restent
+Les écarts de `docs/security/secure-agentic-systems.md` (section 4) sont portés par ces fiches, à planifier selon leurs prérequis ; elles ne modifient pas le plan :
+
+| Écart | Fiches |
+|---|---|
+| Positionnement : transparence, limites, arrêt et revue | [T36 transparence et contrôle](T36-transparence-controle-agents.md) |
+| Identité par agent et moindre privilège | [T37 identité des agents](T37-identite-agents.md) |
+| Audit immuable et corrélé | [T38 audit immuable](T38-audit-immuable.md) |
+| Red teaming continu et détection d'anomalies | [T39 évaluations d'injection et anomalies](T39-red-teaming-anomalies.md) |
+| Chaîne d'approvisionnement des modèles | [T40 chaîne d'approvisionnement des modèles](T40-chaine-approvisionnement-modeles.md) |
+
+T30 à T40 sont des tâches futures non commencées ; leurs critères restent
 décochés. T29 décrit exclusivement le flux LogService collecte-analyse-ticket,
 pas l'orchestrateur d'agents.
