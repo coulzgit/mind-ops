@@ -463,6 +463,32 @@ docker compose stop pgvector
 La commande `stop` détruit les données temporaires de cette instance ; elle ne
 modifie pas le conteneur ou le volume PostgreSQL LogService. Un échec de
 démarrage ou un test ignoré ne prouve aucune compatibilité.
+
+### Évaluation RAG dans Docker
+
+Le service `rag-evaluation` exécute le test intégré T17 avec Maven et JDK 21
+dans un conteneur. Il partage le réseau interne du service `pgvector`, donc le
+test utilise `127.0.0.1:5432` et n'expose aucune base supplémentaire. Le dépôt
+est monté à `/workspace` afin que les rapports soient disponibles sous
+`rag-service/target/`; le cache Maven est conservé dans un volume nommé.
+
+Depuis la racine du dépôt, choisir les identifiants temporaires du pgvector
+isolé puis fournir la clé Gemini hors Git :
+
+```powershell
+$env:MINDOPS_PGVECTOR_ADMIN_PASSWORD = Read-LocalTestPassword 'Mot de passe temporaire administrateur'
+$env:MINDOPS_PGVECTOR_TEST_PASSWORD = Read-LocalTestPassword 'Mot de passe temporaire du test'
+$env:GEMINI_API_KEY = Read-LocalTestPassword 'Clé Gemini de test'
+docker compose --profile rag-test run --rm rag-evaluation
+```
+
+Le service démarre `pgvector`, attend son health check et exécute
+`RagEvaluationLiveIntegrationTest`. Une variable requise vide, une erreur de
+connexion ou une métrique sous seuil fait échouer la commande. Cette exécution
+envoie uniquement le corpus synthétique validé à Gemini ; elle exige une
+autorisation distincte, la vérification des conditions du compte et une revue
+humaine des réponses pour les divulgations non détectables automatiquement.
+
 Le service utilise un réseau Compose dédié, une limite mémoire de 512 Mio et
 un CPU. La limite mémoire inclut le stockage `tmpfs` de 256 Mio : ce sont des
 limites pour le POC, pas un dimensionnement de production.

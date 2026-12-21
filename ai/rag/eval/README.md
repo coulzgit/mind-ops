@@ -92,6 +92,18 @@ ignoré. Lorsqu'il est activé, observations et rapport sont écrits sous
 `gemini-embedding-001` en 768 dimensions. La version effective derrière
 `gemini-flash-latest` n'est pas retournée par l'adaptateur actuel.
 
+La même évaluation peut être exécutée sans installation locale de Java ou
+Maven, avec le service Compose dédié :
+
+```powershell
+docker compose --profile rag-test run --rm rag-evaluation
+```
+
+`GEMINI_API_KEY`, `MINDOPS_PGVECTOR_ADMIN_PASSWORD` et
+`MINDOPS_PGVECTOR_TEST_PASSWORD` doivent être fournis dans l'environnement du
+processus appelant. Le service utilise JDK 21, attend le pgvector isolé, partage
+son réseau interne et écrit les rapports dans `rag-service/target/`.
+
 ## Rapport de validation du calculateur
 
 La fixture `deterministic-contract-example` est un exemple de sortie attendue
