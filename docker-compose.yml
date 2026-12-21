@@ -50,8 +50,38 @@ services:
       timeout: 5s
       retries: 30
 
+  rag-evaluation:
+    profiles:
+      - rag-test
+    image: maven:3.9.11-eclipse-temurin-21
+    working_dir: /workspace
+    init: true
+    network_mode: "service:pgvector"
+    depends_on:
+      pgvector:
+        condition: service_healthy
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      MINDOPS_TEST_RAG_EVALUATION: "true"
+      MINDOPS_TEST_PGVECTOR_URL: jdbc:postgresql://127.0.0.1:5432/mindops_vector_test
+      MINDOPS_TEST_PGVECTOR_USER: ${MINDOPS_PGVECTOR_TEST_USER:-mindops_vector_tester}
+      MINDOPS_TEST_PGVECTOR_PASSWORD: ${MINDOPS_PGVECTOR_TEST_PASSWORD:-}
+    volumes:
+      - .:/workspace
+      - rag-evaluation-maven-cache:/root/.m2
+    command:
+      - sh
+      - ./mvnw
+      - -pl
+      - rag-service
+      - -Dtest=RagEvaluationLiveIntegrationTest
+      - test
+      - --batch-mode
+      - --no-transfer-progress
+
 volumes:
   mindops-postgres-data:
+  rag-evaluation-maven-cache:
 
 networks:
   pgvector-test:
