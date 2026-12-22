@@ -1,0 +1,23 @@
+# Default owner for sensitive repository changes.
+* @coulzgit
+
+# CI, agent configuration, and contribution governance.
+/.github/ @coulzgit
+/AGENTS.md @coulzgit
+/.project-management/planning/ @coulzgit
+
+# Build, dependency, container, and infrastructure configuration.
+/pom.xml @coulzgit
+/**/pom.xml @coulzgit
+/.mvn/ @coulzgit
+/docker-compose.yml @coulzgit
+/docker/ @coulzgit
+
+# Database schemas, migrations, and runtime configuration.
+/**/src/main/resources/db/ @coulzgit
+/**/src/main/resources/application*.yaml @coulzgit
+
+# AI resources, RAG evaluation data, integrations, and architecture decisions.
+/ai/ @coulzgit
+/integration/ @coulzgit
+/docs/architecture/ @coulzgit
