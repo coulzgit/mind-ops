@@ -1,6 +1,9 @@
 ---
 name: integration-safety
 description: Vérifier les contrats et la sécurité d'une intégration Jira ou MCP sans actions externes non autorisées.
+argument-hint: "[intégration ou portée Jira/MCP à auditer]"
+disable-model-invocation: true
+user-invocable: true
 ---
 
 # Sécurité des intégrations Jira et MCP

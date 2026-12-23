@@ -1,6 +1,9 @@
 ---
 name: pull-request-testing
 description: Compléter les tests ciblés d'une pull request, les exécuter, valider le diff puis pousser les corrections.
+argument-hint: "[numéro, URL de PR ou périmètre de tests]"
+disable-model-invocation: true
+user-invocable: true
 ---
 
 # Tests d'une pull request

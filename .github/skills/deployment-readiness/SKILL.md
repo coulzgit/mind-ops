@@ -1,6 +1,9 @@
 ---
 name: deployment-readiness
 description: Examiner les prérequis de déploiement, Compose, sauvegardes et sécurité avant une tâche de mise en service.
+argument-hint: "[environnement, service ou cible de déploiement]"
+disable-model-invocation: true
+user-invocable: true
 ---
 
 # Préparation du déploiement

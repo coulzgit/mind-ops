@@ -1,6 +1,8 @@
 ---
 name: java-maven-validation
 description: Choisir et exécuter les validations Java 21 et Maven adaptées aux modules et changements du dépôt.
+argument-hint: "[module ou fichiers modifiés]"
+user-invocable: true
 ---
 
 # Validation Java et Maven
