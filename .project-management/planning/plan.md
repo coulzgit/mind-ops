@@ -264,8 +264,8 @@ agents, prompts et configurations attendus par GitHub Copilot restent dans
 notamment celles du RAG, restent sous `ai/` hors des repertoires `src/main` et
 `src/test`.
 
-- `.github/copilot-instructions.md`, `.github/agents/` et `.github/prompts/`:
-  instructions, agents et prompts reconnus par GitHub Copilot.
+- `.github/copilot-instructions.md`, `.github/agents/` et `.github/skills/`:
+  instructions, agents et procédures reconnues par GitHub Copilot.
 - `.github/skills/`: procedures specialisees reutilisables, chacune dans son
   dossier avec un fichier `SKILL.md`, sans remplacer les agents ou les prompts.
 - `ai/copilot/instructions/`: eventuelles instructions techniques reutilisables,
