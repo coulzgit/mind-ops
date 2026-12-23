@@ -1,6 +1,9 @@
 ---
 name: pull-request-security-review
 description: Auditer la sécurité d'une pull request et publier un verdict PASS ou BLOCK motivé.
+argument-hint: "[numéro ou URL de PR]"
+disable-model-invocation: true
+user-invocable: true
 ---
 
 # Revue de sécurité d'une pull request

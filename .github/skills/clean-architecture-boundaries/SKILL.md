@@ -1,6 +1,8 @@
 ---
 name: clean-architecture-boundaries
 description: Contrôler les frontières Clean Architecture et DDD lors de changements Java ou de revues d'architecture.
+argument-hint: "[module, fichier ou PR à examiner]"
+user-invocable: true
 ---
 
 # Frontières Clean Architecture

@@ -1,6 +1,9 @@
 ---
 name: rag-evaluation
 description: Concevoir ou examiner une évaluation RAG de pertinence, permissions, citations et refus dans une tâche validée.
+argument-hint: "[jeu, rapport ou exécution RAG à évaluer]"
+disable-model-invocation: true
+user-invocable: true
 ---
 
 # Évaluation RAG

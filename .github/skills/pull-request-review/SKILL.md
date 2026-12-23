@@ -1,6 +1,9 @@
 ---
 name: pull-request-review
 description: Auditer une pull request sans modifier le code, classer les constats et publier la revue.
+argument-hint: "[numéro ou URL de PR]"
+disable-model-invocation: true
+user-invocable: true
 ---
 
 # Revue de pull request

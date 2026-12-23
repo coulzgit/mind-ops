@@ -1,6 +1,9 @@
 ---
 name: pull-request-review-fixes
 description: Traiter les commentaires d'une pull request, appliquer et vérifier les corrections, puis pousser.
+argument-hint: "[numéro ou URL de PR]"
+disable-model-invocation: true
+user-invocable: true
 ---
 
 # Corrections des retours de pull request

@@ -1,6 +1,9 @@
 ---
 name: postgresql-pgvector-validation
 description: Préparer ou vérifier PostgreSQL et pgvector localement pour le POC RAG sans compromettre les données existantes.
+argument-hint: "[service, test ou configuration pgvector]"
+disable-model-invocation: true
+user-invocable: true
 ---
 
 # Validation locale PostgreSQL et pgvector

@@ -1,6 +1,9 @@
 ---
 name: rag-ingestion-security
 description: Vérifier les sources, permissions et limites de sécurité lors d'un changement d'ingestion RAG ou de catalogue.
+argument-hint: "[source, catalogue ou changement d'ingestion]"
+disable-model-invocation: true
+user-invocable: true
 ---
 
 # Sécurité de l'ingestion RAG
